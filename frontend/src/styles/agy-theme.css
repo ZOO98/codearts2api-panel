@@ -962,6 +962,17 @@ html[data-view="mobile"] .agy-sched-slider { width: 126px; height: 28px; }
   gap: 5px;
   font-size: 12px;
 }
+/* Multi-quota accounts: show only the primary/total quota window by default on desktop & mobile;
+   reveal sub-windows and timestamp when the user clicks 详情 (card[data-expanded="true"]). */
+.agy-acc-card:not([data-expanded="true"]) .agy-card-quota .account-quota-window:nth-of-type(n + 2),
+.agy-acc-card:not([data-expanded="true"]) .agy-card-quota .quota-updated {
+  display: none;
+}
+.agy-acc-card[data-expanded="true"] .agy-card-quota .account-quota-window:nth-of-type(n + 2) {
+  padding-top: 7px;
+  margin-top: 3px;
+  border-top: 1px dashed var(--line);
+}
 .agy-card-quota .credit-bar { width: 100%; height: 5px; margin: 3px 0; }
 .agy-card-quota .credit-bar.tier-green progress::-webkit-progress-value { background: #059669; }
 .agy-card-quota .credit-bar.tier-green progress::-moz-progress-bar { background: #059669; }

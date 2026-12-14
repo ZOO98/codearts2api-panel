@@ -790,6 +790,7 @@ function renderAccountCards(visible, totalCount) {
         const stateTone = state === 'ready' || state === 'unknown' ? 'ok' : (state === 'disabled' ? 'bad' : (state === 'paused' ? 'mute' : 'warn'));
         const card = mk('article', 'agy-acc-card mode-' + mode);
         card.dataset.accountId = a.id;
+        card.dataset.expanded = expandedAccounts.has(a.id) ? 'true' : 'false';
 
         const head = mk('div', 'agy-card-head');
         const title = mk('div', 'agy-card-title', a.name || tr('未命名账号'));
@@ -842,6 +843,7 @@ function renderAccountCards(visible, totalCount) {
         const toggleBtn = btn(expandedAccounts.has(a.id) ? tr('收起') : tr('详情'), 'agy-link-btn', () => {
             if (expandedAccounts.has(a.id)) expandedAccounts.delete(a.id); else expandedAccounts.add(a.id);
             const open = expandedAccounts.has(a.id);
+            card.dataset.expanded = open ? 'true' : 'false';
             details.hidden = !open;
             toggleBtn.textContent = open ? tr('收起') : tr('详情');
         });
