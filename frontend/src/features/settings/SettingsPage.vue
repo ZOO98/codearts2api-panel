@@ -6,16 +6,14 @@ import { t as tr } from '../../i18n';
 const destinations = [
   ['routing', tr('模型与调度')], ['traffic', tr('流量与计费')],
   ['platforms', tr('平台搜索')], ['maintenance', tr('维护与安全')],
-  ['externalSearch', tr('外部搜索')], ['all', tr('全部')],
+  ['externalSearch', tr('外部搜索')],
 ] as const;
 const activeSection = ref<string>('routing');
 
 function jump(id: string) {
   activeSection.value = id;
-  if (id !== 'all') {
-    const target = document.getElementById(id);
-    target?.focus({preventScroll: true});
-  }
+  const target = document.getElementById(id);
+  target?.focus({preventScroll: true});
 }
 </script>
 <template>
@@ -269,43 +267,58 @@ function jump(id: string) {
 </template>
 
 <style scoped>
-.settings-layout { display: grid; grid-template-columns: 165px minmax(0, 1fr); gap: 24px; align-items: start }
-.settings-index { position: sticky; top: 80px; display: grid; gap: 3px; padding: 12px 0 }
-.settings-index h2 { font-size: 12px; color: var(--text-3); margin: 0 12px 8px }
-.settings-index button, .settings-index a { padding: 9px 12px; text-align: start; font: inherit; font-size: 14px; color: var(--text-2); background: transparent; border: 0; border-radius: 6px; cursor: pointer }
-.settings-index button:hover, .settings-index button:focus-visible, .settings-index a:hover { background: var(--surface-2); color: var(--text) }
+.settings-layout { display: flex; flex-direction: column; align-items: stretch; gap: 14px; width: 100% }
+.settings-index { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; width: 100% }
 .settings-index .settings-index-link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 9px;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
   background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
   text-decoration: none;
 }
 .settings-index .settings-index-link:is(:hover, :focus-visible) { background: var(--surface-3); color: var(--text) }
-.settings-content { min-width: 0 }
-.settings-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 0; margin-bottom: 6px; position: sticky; top: var(--shell-header-height); z-index: 2; background: var(--bg) }
+.settings-content { min-width: 0; width: 100%; max-width: none }
+.settings-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 18px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--panel-shadow);
+}
 .settings-toolbar .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
-.settings-toolbar h2 { margin: 0; font-size: 22px }
-.settings-section { padding: clamp(16px, 2vw, 26px) }
-.settings-section > h2 { font-size: 19px; margin: 0 0 19px }
-.settings-section .settings-group { margin: 20px 0 0; padding-top: 20px }
-.settings-section h2 + .settings-group { border: 0; padding: 0; margin: 0 }
-.settings-section h3 { font-size: 14px; color: var(--text-2); margin-bottom: 12px }
-.settings-section .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 22px }
+.settings-toolbar h2 { margin: 0; font-size: 16px; font-weight: 650 }
+.settings-section { width: 100%; max-width: none; padding: 18px 20px }
+.settings-section > h2 { font-size: 16px; font-weight: 650; margin: 0 0 14px }
+.settings-section .settings-group {
+  margin: 14px 0 0;
+  padding: 15px 17px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.settings-section h2 + .settings-group { margin-top: 0 }
+.settings-section h3 { font-size: 13.5px; font-weight: 650; color: var(--text); margin: 0 0 10px }
+.settings-section .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px }
 .settings-section .field { min-width: 0 }
 .settings-section .check + .field-grid, .settings-section .field-grid + .row { margin-top: 12px }
-.settings-section, :deep(#externalSearch) { scroll-margin-top: 130px }
-@media (max-width: 1000px) {
-  .settings-layout { display: block }
-  .settings-index { position: static; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 0 0 12px; border-bottom: 1px solid var(--line) }
-  .settings-index .settings-index-link { margin-top: 0; }
-  .settings-index h2 { width: 100%; margin: 0 0 4px }
-  .settings-index button, .settings-index a { padding: 6px 9px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; margin: 0; font-size: 13px }
-}
+.settings-section, :deep(#externalSearch) { scroll-margin-top: 90px }
 @media (max-width: 760px) {
-  .settings-toolbar { top: 64px }
+  .settings-section { padding: 14px }
+  .settings-section .settings-group { padding: 12px 13px }
   .settings-section .field-grid { grid-template-columns: minmax(0, 1fr) }
 }
 </style>

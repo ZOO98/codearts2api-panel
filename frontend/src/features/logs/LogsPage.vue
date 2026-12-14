@@ -1,11 +1,35 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import PassiveHealth from './PassiveHealth.vue';
 import { t as tr } from '../../i18n';
+
+const logTabs = [
+  ['requests', tr('请求日志')],
+  ['health', tr('推理健康统计')],
+] as const;
+const activeTab = ref<string>('requests');
+
+function selectTab(id: string) {
+  activeTab.value = id;
+  if (id === 'health') {
+    window.dispatchEvent(new Event('logs-health-refresh'));
+  }
+}
 </script>
 <template>
-<section id="tab-logs" role="tabpanel" aria-labelledby="nav-logs">
-        <PassiveHealth />
-        <div v-once class="card">
+<section id="tab-logs" role="tabpanel" aria-labelledby="nav-logs" :data-logs-tab="activeTab">
+        <div class="agy-subtab-bar">
+          <div class="agy-seg-desk" role="tablist" :aria-label="tr('日志视图切换')">
+            <button v-for="[id, title] in logTabs" :key="id" type="button" role="tab" :aria-selected="activeTab === id" :class="{on: activeTab === id}" @click="selectTab(id)">{{title}}</button>
+          </div>
+          <select :value="activeTab" class="agy-seg-mob" :aria-label="tr('日志视图切换')" @change="selectTab(($event.target as HTMLSelectElement).value)">
+            <option v-for="[id, title] in logTabs" :key="id" :value="id">{{title}}</option>
+          </select>
+        </div>
+        <div class="logs-panel-slot" data-panel="health">
+          <PassiveHealth />
+        </div>
+        <div v-once class="card" data-panel="requests">
           <div v-once class="card-head">
             <div v-once>
               <h2>{{tr('请求日志')}}</h2>

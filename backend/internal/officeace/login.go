@@ -508,8 +508,8 @@ func (c *Client) fetchModelInfo(ctx context.Context, cred Credentials) (ModelInf
 		info.BaseURL = mi.ModelAPIURLBase
 		candidate := strings.TrimPrefix(strings.TrimSpace(info.BaseURL), "http://")
 		if base := strings.TrimSuffix(candidate, "/"); base != "" {
-			if _, err := c.maasBase(Credentials{MaaSBaseURL: candidate}); err == nil {
-				info.BaseURL = DefaultMaaSBase
+			if target, err := c.maasBase(Credentials{MaaSBaseURL: candidate}); err == nil {
+				info.BaseURL = strings.TrimSuffix(target, "/v2")
 			}
 		}
 	}

@@ -150,7 +150,8 @@ it('reports a group failure once and isolates partial failures', async () => {
   ordinary()[0]!.fail(); ordinary()[1]!.reply([row('b',7)]);
   await run;
   expect(fixture.toast).not.toHaveBeenCalled();
-  expect(cell('a')).toContain('disconnected');
+  // First transient miss stays calm (待刷新) instead of loud error text.
+  expect(cell('a')).toContain(tr('待刷新'));
   document.querySelector<HTMLButtonElement>('#refreshCredits')!.click(); await flushPromises();
   reads.filter(r => r.fresh).forEach(r => r.fail());
   await pendingCredits(); await flushPromises();
@@ -217,20 +218,30 @@ it('keeps the observed balance and time after a failed refresh until the next su
     const observed = new Date(2026, 11, 10, 9, 37);
     vi.setSystemTime(observed);
     fixture.balance!('a', {available:true, remaining:42});
-    vi.setSystemTime(observed.getTime() + 61_000);
-    const failed = ensureCredits();
+    // First two transient failures keep displaying the snapshot quietly.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      vi.setSystemTime(observed.getTime() + attempt * 61_000);
+      const failed = ensureCredits();
+      await vi.advanceTimersByTimeAsync(0);
+      ordinary().at(-1)!.fail(); await failed;
+      expect(cell('a')).toContain('42');
+      expect(creditCell({id:'a'}).querySelector('.quota-query-error')).toBeNull();
+    }
+    // Third consecutive failure surfaces the subtle refresh-error hint while preserving snapshot.
+    vi.setSystemTime(observed.getTime() + 3 * 61_000);
+    const third = ensureCredits();
     await vi.advanceTimersByTimeAsync(0);
-    ordinary()[0]!.fail(); await failed;
+    ordinary().at(-1)!.fail(); await third;
     const hint = creditCell({id:'a'}).querySelector('.quota-query-error');
     expect(cell('a')).toContain('42');
     expect(hint?.textContent).toBe(tr('刷新失败，显示的是 {time} 的值').replace('{time}', '09:37'));
     expect(hint?.getAttribute('title')).toBe('disconnected');
     await ensureCredits();
-    expect(ordinary()).toHaveLength(1);
+    expect(ordinary()).toHaveLength(3);
     vi.advanceTimersByTime(60_001);
     const next = ensureCredits();
     await vi.advanceTimersByTimeAsync(0);
-    ordinary()[1]!.reply([row('a',65)]); await next;
+    ordinary().at(-1)!.reply([row('a',65)]); await next;
     expect(cell('a')).toContain('65');
     expect(creditCell({id:'a'}).querySelector('.quota-query-error')).toBeNull();
   } finally { vi.useRealTimers(); }
@@ -238,12 +249,13 @@ it('keeps the observed balance and time after a failed refresh until the next su
 
 it('shows the query error when there has never been a successful balance', async () => {
   fixture.ids = ['a'];
+  // Definitive auth/account error surfaces immediately.
   const run = ensureCredits();
   reads[0]!.reply([missing('a')]); await flushPromises();
-  ordinary()[0]!.reply([{id:'a', ok:false, error:'fixture unavailable'}]);
+  ordinary()[0]!.reply([{id:'a', ok:false, error:'HTTP 401 未授权'}]);
   await run;
   expect(cell('a')).toContain(tr('查询失败'));
-  expect(cell('a')).toContain('fixture unavailable');
+  expect(cell('a')).toContain('HTTP 401 未授权');
 });
 
 it('refreshes expired non-targets during claim-all within four concurrent reads', async () => {

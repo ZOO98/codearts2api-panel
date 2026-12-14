@@ -1,12 +1,31 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import CloseButton from '../../components/CloseButton.vue';
 import { t as tr } from '../../i18n';
 import UnifiedModelsPanel from './UnifiedModelsPanel.vue';
+
+const modelTabs = [
+  ['unified', tr('统一模型')],
+  ['catalog', tr('平台原始型号')],
+  ['pricing', tr('Token 价格表')],
+  ['policies', tr('兼容与压缩策略')],
+] as const;
+const activeTab = ref<string>('unified');
 </script>
 <template>
-<section id="tab-models" role="tabpanel" aria-labelledby="nav-models">
-        <UnifiedModelsPanel />
-        <div v-once class="card">
+<section id="tab-models" role="tabpanel" aria-labelledby="nav-models" :data-models-tab="activeTab">
+        <div class="agy-subtab-bar">
+          <div class="agy-seg-desk" role="tablist" :aria-label="tr('模型视图切换')">
+            <button v-for="[id, title] in modelTabs" :key="id" type="button" role="tab" :aria-selected="activeTab === id" :class="{on: activeTab === id}" @click="activeTab = id">{{title}}</button>
+          </div>
+          <select v-model="activeTab" class="agy-seg-mob" :aria-label="tr('模型视图切换')">
+            <option v-for="[id, title] in modelTabs" :key="id" :value="id">{{title}}</option>
+          </select>
+        </div>
+        <div class="models-panel-slot" data-panel="unified">
+          <UnifiedModelsPanel />
+        </div>
+        <div v-once class="card" data-panel="catalog">
           <div v-once class="card-head model-catalog-head">
             <div v-once class="model-catalog-title"><h2>{{tr('平台原始型号')}}</h2><span class="badge" id="modelsCount">{{tr('0 个')}}</span></div>
             <div v-once class="model-catalog-actions">
@@ -30,14 +49,14 @@ import UnifiedModelsPanel from './UnifiedModelsPanel.vue';
             </table>
           </div>
         </div>
-        <div v-once class="card">
+        <div v-once class="card" data-panel="pricing">
           <div v-once class="card-head"><div><h2>{{tr('Token 价格表')}}</h2><p class="card-sub" id="defaultPriceSummary"></p></div><div class="row"><button class="btn" id="editDefaultPrice">{{tr('全站默认价')}}</button><button class="btn" id="reloadPricing">{{tr('刷新价格')}}</button></div></div>
           <div v-once class="table-wrap"><table class="pricing-table admin-record-table">
             <thead><tr><th>{{tr('模型')}}</th><th>{{tr('币种')}}</th><th>{{tr('输入（未缓存）')}}</th><th>{{tr('输出')}}</th><th>{{tr('缓存命中')}}</th><th>{{tr('来源 / 更新时间')}}</th><th>{{tr('操作')}}</th></tr></thead>
             <tbody id="pricingRows"></tbody>
           </table></div>
         </div>
-        <div v-once class="card">
+        <div v-once class="card" data-panel="policies">
           <div v-once class="card-head"><div><h2>{{tr('客户端兼容与压缩策略')}}</h2></div><button class="btn" id="reloadModelPolicies">{{tr('刷新策略')}}</button></div>
           <p class="hint">{{tr('码道上游：Chat Completions。Responses / Messages 由网关转换。原生 Responses compact、WebSocket 和响应存储暂不支持。')}}</p>
           <div v-once class="table-wrap"><table class="admin-record-table"><thead><tr><th>{{tr('模型')}}</th><th>{{tr('模型用途')}}</th><th>{{tr('推荐上下文 / 输出')}}</th><th>{{tr('压缩触发 / 保留')}}</th><th>{{tr('摘要处理')}}</th><th>{{tr('来源')}}</th><th>{{tr('操作')}}</th></tr></thead><tbody id="modelPolicies"></tbody></table></div>

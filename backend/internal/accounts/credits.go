@@ -4,6 +4,7 @@ import (
 	"codearts2api/internal/provider"
 	"context"
 	"encoding/json"
+	"errors"
 	"sync"
 	"time"
 )
@@ -11,9 +12,11 @@ import (
 const creditCacheTTL = 60 * time.Second
 
 type creditCacheEntry struct {
-	info *CreditInfo
-	err  error
-	at   time.Time
+	info     *CreditInfo
+	err      error
+	at       time.Time
+	lastOK   *CreditInfo
+	lastOKAt time.Time
 }
 
 // Credits owns only the original short query cache. It never updates inference
@@ -46,7 +49,9 @@ func (s *Credits) For(ctx context.Context, a *Account, fresh bool, ops CreditOpe
 		}
 		data, err := adapter.Credit(ctx, raw)
 		if err != nil {
-			s.Store(a.ID, nil, err)
+			if !errors.Is(err, context.Canceled) && ctx.Err() != context.Canceled {
+				s.Store(a.ID, nil, err)
+			}
 			return nil, err
 		}
 		var info CreditInfo
@@ -65,7 +70,9 @@ func (s *Credits) For(ctx context.Context, a *Account, fresh bool, ops CreditOpe
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	info, err := ops.Native(ctx, a)
-	s.Store(a.ID, info, err)
+	if !errors.Is(err, context.Canceled) && ctx.Err() != context.Canceled {
+		s.Store(a.ID, info, err)
+	}
 	return info, err
 }
 
@@ -85,7 +92,16 @@ func (s *Credits) Snapshot(id string) (*CreditInfo, time.Time, bool, bool) {
 	s.creditMu.Lock()
 	defer s.creditMu.Unlock()
 	e, ok := s.creditCache[id]
-	return e.info, e.at.UTC(), !e.at.IsZero() && time.Since(e.at) > creditCacheTTL, ok && e.err == nil && e.info != nil
+	if !ok {
+		return nil, time.Time{}, false, false
+	}
+	if e.err == nil && e.info != nil {
+		return e.info, e.at.UTC(), !e.at.IsZero() && time.Since(e.at) > creditCacheTTL, true
+	}
+	if e.lastOK != nil {
+		return e.lastOK, e.lastOKAt.UTC(), true, true
+	}
+	return nil, e.at.UTC(), false, false
 }
 
 func (s *Credits) Store(id string, info *CreditInfo, err error) {
@@ -94,7 +110,20 @@ func (s *Credits) Store(id string, info *CreditInfo, err error) {
 	if s.creditCache == nil {
 		s.creditCache = map[string]creditCacheEntry{}
 	}
-	s.creditCache[id] = creditCacheEntry{info: info, err: err, at: time.Now()}
+	now := time.Now()
+	prev := s.creditCache[id]
+	entry := creditCacheEntry{
+		info:     info,
+		err:      err,
+		at:       now,
+		lastOK:   prev.lastOK,
+		lastOKAt: prev.lastOKAt,
+	}
+	if err == nil && info != nil {
+		entry.lastOK = info
+		entry.lastOKAt = now
+	}
+	s.creditCache[id] = entry
 }
 
 func (s *Credits) Invalidate(id string) {

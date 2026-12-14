@@ -41,15 +41,46 @@ var UnavailableIDs = map[string]bool{
 	"deepseek-v4-pro":          true,
 }
 
+func isLowerDNSLabel(s string) bool {
+	if len(s) == 0 || len(s) > 63 || s[0] == '-' || s[len(s)-1] == '-' {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		ch := s[i]
+		if !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+func isTrustedOfficeAceGatewayHost(host string) bool {
+	parts := strings.Split(host, ".")
+	if len(parts) == 5 && parts[1] == "officeace" && parts[3] == "huaweicloud-agentarts" && parts[4] == "com" {
+		return isLowerDNSLabel(parts[0]) && isLowerDNSLabel(parts[2])
+	}
+	if len(parts) == 4 && parts[0] == "officeace" && parts[2] == "huaweicloud-agentarts" && parts[3] == "com" {
+		return isLowerDNSLabel(parts[1])
+	}
+	return false
+}
+
 func (c *Client) maasBase(cred Credentials) (string, error) {
 	raw := strings.TrimSuffix(strings.TrimSpace(cred.MaaSBaseURL), "/")
 	host := strings.TrimPrefix(DefaultMaaSBase, "https://")
 	switch raw {
 	case "", DefaultMaaSBase, DefaultMaaSBase + "/v2", host, host + "/v2":
 		return c.MaaSBase + "/v2", nil
-	default:
-		return "", invalid("模型网关地址不是受信任的官方端点")
 	}
+	trimmed := strings.TrimPrefix(raw, "https://")
+	trimmed = strings.TrimSuffix(trimmed, "/v2")
+	if isTrustedOfficeAceGatewayHost(trimmed) {
+		if c.MaaSBase != "" && c.MaaSBase != DefaultMaaSBase {
+			return strings.TrimSuffix(c.MaaSBase, "/") + "/v2", nil
+		}
+		return "https://" + trimmed + "/v2", nil
+	}
+	return "", invalid("模型网关地址不是受信任的官方端点")
 }
 
 func basicAuthHeader(appKey, appSecret string) string {

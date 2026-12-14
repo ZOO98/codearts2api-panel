@@ -305,8 +305,10 @@ html[data-view="desktop"] .console-layout .main > .topbar {
   padding-inline: max(24px, calc((100% - 1320px) / 2));
 }
 
-html[data-view="desktop"] .console-layout .console-content {
+html[data-view="desktop"] .console-layout .console-content,
+html[data-view="desktop"] .console-layout main.console-content:has(#tab-overview.on) {
   max-width: 1320px;
+  width: 100%;
   margin: 0 auto;
   padding: 20px 24px 104px;
 }
@@ -751,7 +753,8 @@ body, button, input, select, textarea {
 }
 
 /* 1. Fixed-Layout No-Overflow Desktop Tables + Draggable Column Resizers */
-html[data-view="desktop"] table {
+html[data-view="desktop"] table,
+html[data-view="desktop"] .pricing-table {
   width: 100%;
   min-width: 0;
   table-layout: fixed;
@@ -1051,11 +1054,46 @@ html[data-view="mobile"] .agy-seg-mob { display: inline-block; }
 #tab-overview[data-usage-tab="insights"] .usage-record-filters,
 #tab-overview[data-usage-tab="insights"] .usage-history-card { display: none; }
 
-/* Settings View Horizontal Tab Switcher */
+/* Sub-tab switcher bar for Models & Logs pages */
+.agy-subtab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--panel-shadow);
+}
+
+/* Models View Tab Visibility (keeps all DOM IDs mounted) */
+#tab-models[data-models-tab="unified"] > [data-panel]:not([data-panel="unified"]),
+#tab-models[data-models-tab="catalog"] > [data-panel]:not([data-panel="catalog"]),
+#tab-models[data-models-tab="pricing"] > [data-panel]:not([data-panel="pricing"]),
+#tab-models[data-models-tab="policies"] > [data-panel]:not([data-panel="policies"]) {
+  display: none;
+}
+
+/* Logs View Tab Visibility (keeps all DOM IDs mounted) */
+#tab-logs[data-logs-tab="requests"] > [data-panel]:not([data-panel="requests"]),
+#tab-logs[data-logs-tab="health"] > [data-panel]:not([data-panel="health"]) {
+  display: none;
+}
+
+/* Settings View Horizontal Tab Switcher (Full-Width) */
 #tab-settings .settings-layout {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 14px;
+  width: 100%;
+}
+#tab-settings .settings-content {
+  width: 100%;
+  max-width: none;
 }
 #tab-settings .settings-index {
   position: static;
@@ -1079,6 +1117,7 @@ html[data-view="mobile"] .agy-seg-mob { display: inline-block; }
 #tab-settings[data-settings-cat="traffic"] .settings-section:not(#traffic),
 #tab-settings[data-settings-cat="platforms"] .settings-section:not(#platforms),
 #tab-settings[data-settings-cat="maintenance"] .settings-section:not(#maintenance),
-#tab-settings[data-settings-cat="externalSearch"] .settings-section:not(#externalSearch) {
+#tab-settings[data-settings-cat="externalSearch"] #runtimeSettings,
+#tab-settings:not([data-settings-cat="externalSearch"]) #externalSearch {
   display: none;
 }

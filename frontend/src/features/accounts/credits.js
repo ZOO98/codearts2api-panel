@@ -15,11 +15,17 @@ const snapshots = new Set();
 const claiming = new Map();
 let growthTasks;
 const ttl = 60_000;
+const transientErrorThreshold = 3;
 const balanceTime = new Intl.DateTimeFormat(dateLocale, {hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
+
+function isDefinitiveCreditError(message) {
+    const text = String(message || '');
+    return /\b(401|403)\b|未授权|过期|禁用|封禁|权限|UNSUBSCRIBED|TM\.00001005|受信任|无效|invalid/i.test(text);
+}
 
 function setBalance(id, credit) {
     const now = Date.now();
-    balances.set(id, {ok: true, credit, observed: now, loadedAt: now});
+    balances.set(id, {ok: true, credit, observed: now, loadedAt: now, failCount: 0});
 }
 const liveJob = id => jobs.has(id) && !jobs.get(id).controller.signal.aborted;
 
@@ -129,9 +135,11 @@ function schedule(id, force, snapshot) {
             if (!current() || isAbortError(error)) return;
             const old = balances.get(id);
             const loadedAt = Date.now();
+            const failCount = (old?.failCount || 0) + 1;
+            const surface = isDefinitiveCreditError(error?.message) || failCount >= transientErrorThreshold;
             balances.set(id, old?.ok
-                ? {...old, loadedAt, refreshError: {message: error.message, at: loadedAt}}
-                : {ok: false, error: error.message, loadedAt});
+                ? {...old, loadedAt, failCount, refreshError: surface ? {message: error.message, at: loadedAt} : null}
+                : {ok: false, error: error.message, failCount, transient: !surface, loadedAt});
             renderAccountCredit(id);
             return error;
         }
@@ -159,7 +167,12 @@ async function readPage(ids, force) {
     const results = await Promise.all(group.map(job => job.done));
     const visible = new Set(pageIDs());
     const finished = results.filter((result, index) => result !== undefined && visible.has(ids[index]));
-    if (finished.length && finished.every(result => result instanceof Error) && group.some(job => !job.reported)) {
+    const shouldToast = force || group.some(job => job.force) || ids.some((id, index) => {
+        if (!(results[index] instanceof Error) || !visible.has(id)) return false;
+        const st = balances.get(id);
+        return Boolean(st && (st.refreshError || (!st.ok && !st.transient)));
+    });
+    if (shouldToast && finished.length && finished.every(result => result instanceof Error) && group.some(job => !job.reported)) {
         for (const job of group) job.reported = true;
         toast(tr('查询积分额度失败：') + finished[0].message, 'err');
     }
@@ -253,6 +266,12 @@ function appendCredit(c, a) {
         return;
     }
     if (!st.ok) {
+        if (st.transient) {
+            var pending = mk("span", "muted", tr("待刷新"));
+            pending.title = st.error || "";
+            c.appendChild(pending);
+            return;
+        }
         var bad = mk("span", "muted", tr("查询失败"));
         bad.title = st.error || "";
         c.appendChild(bad);
