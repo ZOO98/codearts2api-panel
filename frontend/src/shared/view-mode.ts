@@ -1,0 +1,58 @@
+import { ref } from 'vue';
+
+export type ViewMode = 'mobile' | 'desktop';
+
+const STORAGE_KEY = 'codearts2api_view_mode';
+
+function detectPhoneDevice(rawW: number): boolean {
+  if (typeof window === 'undefined') return false;
+  const sw = Math.min(window.screen?.width || 9999, window.screen?.height || 9999);
+  const coarse = Boolean(
+    window.matchMedia &&
+      (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(any-pointer: coarse)').matches)
+  );
+  const fine = Boolean(window.matchMedia && window.matchMedia('(pointer: fine)').matches);
+  const ua = /Android|iPhone|iPod|Mobile|HarmonyOS|MicroMessenger/i.test(navigator.userAgent || '');
+  return ua || (coarse && !fine && (sw <= 600 || rawW <= 1080));
+}
+
+export const viewMode = ref<ViewMode>('desktop');
+
+export function syncViewMode(): ViewMode {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return 'desktop';
+  const el = document.documentElement;
+  if (el.style.zoom) el.style.zoom = '';
+  const rawW = window.innerWidth || el.clientWidth || 1024;
+  const isPhone = detectPhoneDevice(rawW);
+  let saved = '';
+  try {
+    saved = localStorage.getItem(STORAGE_KEY) || '';
+  } catch {
+    /* optional storage */
+  }
+  const next: ViewMode =
+    saved === 'mobile' ? 'mobile' : saved === 'desktop' ? 'desktop' : rawW <= 768 || isPhone ? 'mobile' : 'desktop';
+  el.dataset.view = next;
+  if (next === 'mobile' && rawW > 768 && isPhone) {
+    const sw = Math.min(window.screen?.width || 9999, window.screen?.height || 9999);
+    const targetW = sw >= 320 && sw <= 480 ? sw : 390;
+    const z = Math.min(2.65, Math.max(1.35, Math.round((rawW / targetW) * 1000) / 1000));
+    el.style.zoom = String(z);
+    el.dataset.desktopSite = '1';
+  } else {
+    el.style.zoom = '';
+    delete el.dataset.desktopSite;
+  }
+  viewMode.value = next;
+  return next;
+}
+
+export function toggleViewMode(): ViewMode {
+  const next: ViewMode = viewMode.value === 'mobile' ? 'desktop' : 'mobile';
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    /* optional storage */
+  }
+  return syncViewMode();
+}

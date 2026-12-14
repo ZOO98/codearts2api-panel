@@ -1,0 +1,724 @@
+/* ==========================================================================
+   AGY Style UI Design System Overlay for CodeArts2API Console
+   - Ice-blue-gray atmospheric light canvas (#f1f5f9) + deep ocean dark mode (#0b1222)
+   - Centered desktop stage + frosted-glass floating bottom Dock
+   - Strictly non-pill rectangular tags (3px-4px) with balanced midpoint contrast
+   - Zero left-edge colored accent stripes on cards/rows
+   - Shallow-track segmented controls & slim 3px-4px progress bars
+   - Native mobile view (html[data-view="mobile"]) + 5-tab bottom bar + desktop-site support
+   ========================================================================== */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1f5f9;
+  --bg-soft: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-3: #f1f5f9;
+  --line: rgba(15, 23, 42, 0.08);
+  --line-2: rgba(15, 23, 42, 0.14);
+
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #64748b;
+
+  --accent: #2563eb;
+  --accent-text: #1d4ed8;
+  --accent-solid: #2563eb;
+  --accent-solid-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --accent-line: #bfdbfe;
+  --accent-on-solid: #ffffff;
+
+  /* Balanced midpoint semantic contrast (AGY v1.1) */
+  --ok: #15803d;
+  --ok-soft: #ecfdf5;
+  --ok-line: #a7f3d0;
+  --warn: #a16207;
+  --warn-soft: #fffbeb;
+  --warn-line: #fde68a;
+  --err: #b91c1c;
+  --err-soft: #fef2f2;
+  --err-line: #fecaca;
+
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --panel-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -10px rgba(15, 23, 42, 0.08);
+  --pop: 0 16px 40px -12px rgba(15, 23, 42, 0.18), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  --agy-dock-bg: rgba(255, 255, 255, 0.88);
+  --agy-dock-border: rgba(15, 23, 42, 0.08);
+  --agy-dock-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
+  --agy-topbar-bg: rgba(241, 245, 249, 0.86);
+  --agy-seg-bg: #f3f7f5;
+  --agy-seg-border: #d4e2db;
+  --agy-seg-active-bg: #ffffff;
+  --agy-seg-active-fg: #143b32;
+}
+
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg: #0b1222;
+  --bg-soft: #111827;
+  --surface: #111827;
+  --surface-2: #0f172a;
+  --surface-3: #1e293b;
+  --line: rgba(148, 163, 184, 0.14);
+  --line-2: rgba(148, 163, 184, 0.24);
+
+  --text: #f1f5f9;
+  --text-2: #94a3b8;
+  --text-3: #64748b;
+
+  --accent: #60a5fa;
+  --accent-text: #93c5fd;
+  --accent-solid: #2563eb;
+  --accent-solid-hover: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-line: rgba(96, 165, 250, 0.34);
+  --accent-on-solid: #ffffff;
+
+  --ok: #34d399;
+  --ok-soft: rgba(16, 185, 129, 0.14);
+  --ok-line: rgba(52, 211, 153, 0.28);
+  --warn: #fbbf24;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --warn-line: rgba(251, 191, 36, 0.30);
+  --err: #f87171;
+  --err-soft: rgba(239, 68, 68, 0.14);
+  --err-line: rgba(248, 113, 113, 0.30);
+
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --panel-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --pop: 0 20px 48px rgba(0, 0, 0, 0.52);
+  --agy-dock-bg: rgba(17, 24, 39, 0.88);
+  --agy-dock-border: rgba(148, 163, 184, 0.18);
+  --agy-dock-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --agy-topbar-bg: rgba(11, 18, 34, 0.84);
+  --agy-seg-bg: #0f172a;
+  --agy-seg-border: rgba(148, 163, 184, 0.22);
+  --agy-seg-active-bg: #1e293b;
+  --agy-seg-active-fg: #f1f5f9;
+}
+
+/* Atmospheric Canvas Background */
+body {
+  background-color: var(--bg);
+  background-attachment: fixed;
+}
+
+:root[data-theme="light"] body {
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(37, 99, 235, 0.085), transparent 72%),
+    radial-gradient(ellipse 55% 32% at 92% 0%, rgba(124, 58, 237, 0.05), transparent 64%);
+}
+
+:root:not([data-theme="light"]) body {
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(37, 99, 235, 0.14), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 88% 4%, rgba(124, 58, 237, 0.08), transparent 64%);
+}
+
+/* Topbar Brand Indicator */
+.agy-top-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+  margin-right: 2px;
+  border-right: 1px solid var(--line-2);
+  flex: none;
+}
+
+.agy-brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  flex: none;
+}
+
+.agy-brand-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.agy-view-btn {
+  gap: 5px;
+}
+
+.agy-mob-dock {
+  display: none;
+}
+
+/* Elevated Surfaces, Buttons & Micro-Rounded Tags */
+.card,
+.kpis,
+.pool-stats,
+.usage-kpi,
+.usage-range-card,
+.usage-chart,
+.usage-record-filters,
+.usage-insights,
+.account-welfare,
+#tab-accounts > .accounts-workspace,
+.auth-page .auth-card {
+  border-color: var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+}
+
+.btn.primary {
+  background: linear-gradient(180deg, #3b82f6, #2563eb);
+  border-color: #2563eb;
+  color: #ffffff;
+  font-weight: 550;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.28);
+}
+
+.btn.primary:hover {
+  background: linear-gradient(180deg, #2563eb, #1d4ed8);
+  border-color: #1d4ed8;
+}
+
+/* Strictly non-pill rectangular tags (3px-4px radius) */
+.badge,
+.pill,
+.usage-protocol-badge,
+.usage-history-card .pill,
+.accounts-workspace .account-name .pill,
+.accounts-workspace .account-platform-cell .pill,
+.nav-count {
+  border-radius: 4px;
+  font-weight: 550;
+}
+
+.badge {
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+}
+
+.badge.ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: var(--ok-line);
+}
+
+.badge.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: var(--warn-line);
+}
+
+.badge.err {
+  background: var(--err-soft);
+  color: var(--err);
+  border-color: var(--err-line);
+}
+
+/* Zero Left-Edge Accent Stripes (AGY Discipline) */
+.account-table td:first-child,
+.account-table tr[data-state] td:first-child {
+  border-left: 0;
+}
+
+/* Shallow-Track Segmented Controls */
+.console-spaces,
+.usage-metric-tabs {
+  background: var(--agy-seg-bg);
+  border: 1px solid var(--agy-seg-border);
+  border-radius: 9px;
+  padding: 2px;
+}
+
+.console-spaces a[aria-current="page"],
+.usage-metric-tabs button[aria-pressed="true"] {
+  background: var(--agy-seg-active-bg);
+  color: var(--agy-seg-active-fg);
+  font-weight: 600;
+  border-radius: 7px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* Slim Progress Bars */
+.bar,
+.credit-bar,
+.accounts-workspace .credit-bar,
+.credit-bar progress {
+  height: 4px;
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   DESKTOP STAGE + FROSTED-GLASS FLOATING BOTTOM DOCK
+   ========================================================================== */
+html[data-view="desktop"] .console-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-view="desktop"] .console-layout .console-menu-toggle,
+html[data-view="desktop"] .console-layout .console-mobile-close,
+html[data-view="desktop"] .console-layout .console-backdrop,
+html[data-view="desktop"] .console-layout .console-collapse {
+  display: none;
+}
+
+html[data-view="desktop"] .console-layout .main {
+  min-height: 100dvh;
+  height: auto;
+}
+
+html[data-view="desktop"] .console-layout .main > .topbar {
+  background: var(--agy-topbar-bg);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+  padding-inline: max(24px, calc((100% - 1320px) / 2));
+}
+
+html[data-view="desktop"] .console-layout .console-content {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px 104px;
+}
+
+/* Keep fixed-table views clear of the floating bottom Dock */
+@media (min-width: 1024px) and (min-height: 640px) {
+  html[data-view="desktop"] .console-layout .main:has(:is(#tab-accounts, #tab-groups, #tab-keys).on) {
+    height: auto;
+    min-height: 100dvh;
+  }
+  html[data-view="desktop"] .console-layout .console-content:has(:is(#tab-accounts, #tab-groups, #tab-keys).on) {
+    padding-bottom: 104px;
+  }
+  html[data-view="desktop"] .accounts-workspace .account-table-wrap {
+    max-height: calc(100dvh - 300px);
+  }
+}
+
+/* Floating Frosted-Glass Bottom Dock */
+html[data-view="desktop"] .console-layout .sidebar {
+  position: fixed;
+  top: auto;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: auto;
+  max-width: calc(100vw - 24px);
+  height: auto;
+  min-height: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 20px;
+  border: 1px solid var(--agy-dock-border);
+  background: var(--agy-dock-bg);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--agy-dock-shadow);
+  overflow: visible;
+}
+
+html[data-view="desktop"] .console-layout .sidebar > .brand,
+html[data-view="desktop"] .console-layout .sidebar .sidebar-section-label {
+  display: none;
+}
+
+html[data-view="desktop"] .console-layout .sidebar-scroll {
+  flex: 0 1 auto;
+  padding: 0;
+  overflow: visible;
+}
+
+html[data-view="desktop"] .console-layout .sidebar nav.tabs {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  gap: 0;
+  border-radius: 12px;
+  overflow: visible;
+  color: var(--text-2);
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease;
+}
+
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button:hover {
+  background: var(--surface-3);
+  color: var(--text);
+  transform: translateY(-2px);
+}
+
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button.on {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button .ico {
+  width: 18px;
+  height: 18px;
+  opacity: 0.92;
+}
+
+/* Floating tooltip label above Dock icons on hover/focus */
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button > span:not(.nav-count) {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%) translateY(4px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.24);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  z-index: 60;
+}
+
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button:hover > span:not(.nav-count),
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button:focus-visible > span:not(.nav-count) {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Compact account count micro-badge on Dock button */
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button .nav-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  margin: 0;
+  padding: 0 4px;
+  min-width: 14px;
+  height: 14px;
+  line-height: 14px;
+  font-size: 9.5px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  opacity: 1;
+  transform: none;
+  pointer-events: none;
+}
+
+html[data-view="desktop"] .console-layout .sidebar nav.tabs button.on .nav-count {
+  background: var(--accent-solid);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* Health pill tucked inline at right of Dock */
+html[data-view="desktop"] .console-layout .sidebar-foot {
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+  padding: 0 2px 0 8px;
+  border-top: 0;
+  border-left: 1px solid var(--line-2);
+  gap: 6px;
+}
+
+html[data-view="desktop"] .console-layout .sidebar-foot > :first-child {
+  max-height: none;
+  opacity: 1;
+  margin: 0;
+}
+
+html[data-view="desktop"] .console-layout .sidebar-foot .badge {
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-view="desktop"] .console-layout .console-spaces {
+  width: auto;
+}
+
+html[data-view="desktop"] .toast {
+  bottom: 84px;
+}
+
+/* ==========================================================================
+   MOBILE VIEW (html[data-view="mobile"]) — Native App Feel + 5-Tab Bar
+   ========================================================================== */
+html[data-view="mobile"] body.console-menu-open {
+  overflow: hidden;
+}
+
+html[data-view="mobile"] .console-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-view="mobile"] .agy-top-brand {
+  display: none;
+}
+
+html[data-view="mobile"] .console-layout .console-menu-toggle {
+  display: inline-flex;
+  padding: 0 8px;
+  flex: none;
+}
+
+html[data-view="mobile"] .console-layout .console-mobile-close {
+  display: inline-flex;
+  position: absolute;
+  top: 16px;
+  right: 12px;
+}
+
+html[data-view="mobile"] .console-layout .console-collapse {
+  display: none;
+}
+
+html[data-view="mobile"] .console-layout .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: 54px;
+  height: auto;
+  padding: 8px 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  background: var(--agy-topbar-bg);
+  backdrop-filter: blur(12px);
+}
+
+html[data-view="mobile"] .console-layout .page-head h1 {
+  font-size: 15px;
+}
+
+html[data-view="mobile"] .console-layout .page-hint,
+html[data-view="mobile"] #themeLabel,
+html[data-view="mobile"] .console-role {
+  display: none;
+}
+
+html[data-view="mobile"] .console-layout .topbar-actions {
+  width: auto;
+  margin-left: auto;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+html[data-view="mobile"] .console-layout .topbar-actions .btn {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+html[data-view="mobile"] .console-layout .console-content {
+  padding: 12px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+  max-width: 100%;
+}
+
+/* Slide-in Drawer Sidebar on Mobile */
+html[data-view="mobile"] .console-layout .sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 264px;
+  max-width: calc(100vw - 48px);
+  height: 100dvh;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 0 12px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  border-bottom: 0;
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.2s;
+}
+
+html[data-view="mobile"] .console-layout.sidebar-open .sidebar {
+  transform: none;
+  visibility: visible;
+}
+
+html[data-view="mobile"] .console-layout .sidebar .brand {
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--line);
+}
+
+html[data-view="mobile"] .console-layout .sidebar-scroll {
+  width: 100%;
+  padding: 12px 0;
+}
+
+html[data-view="mobile"] .console-layout nav.tabs {
+  width: 100%;
+  flex-direction: column;
+  gap: 3px;
+  overflow: visible;
+  padding: 0;
+}
+
+html[data-view="mobile"] .console-layout nav.tabs button {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  justify-content: flex-start;
+  gap: 10px;
+  border-radius: 10px;
+}
+
+html[data-view="mobile"] .console-layout .nav-count {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+html[data-view="mobile"] .console-layout .sidebar-foot {
+  margin-top: auto;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+html[data-view="mobile"] .console-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  border: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+
+/* Mobile Native 5-Tab Bottom Bar */
+html[data-view="mobile"] .agy-mob-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 4px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--agy-dock-bg);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.06);
+}
+
+html[data-view="mobile"] .agy-mob-dock button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+html[data-view="mobile"] .agy-mob-dock button .ico {
+  width: 19px;
+  height: 19px;
+}
+
+html[data-view="mobile"] .agy-mob-dock button.on {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+html[data-view="mobile"] .agy-mob-dock button.on::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 2.5px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent);
+}
+
+html[data-view="mobile"] .toast {
+  right: 12px;
+  left: 12px;
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  max-width: none;
+}
+
+/* Mobile content stacking regardless of desktop-site viewport width */
+html[data-view="mobile"] .usage-kpis,
+html[data-view="mobile"] .kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+html[data-view="mobile"] .usage-charts-grid,
+html[data-view="mobile"] .usage-detail-grid,
+html[data-view="mobile"] .field-grid,
+html[data-view="mobile"] .user-profile-grid,
+html[data-view="mobile"] .user-dashboard-grid {
+  grid-template-columns: 1fr;
+}
+
+html[data-view="mobile"] .usage-record-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-view="mobile"] .card,
+html[data-view="mobile"] #tab-accounts > .accounts-workspace {
+  border-radius: 12px;
+}
+
+html[data-view="mobile"] .card-head,
+html[data-view="mobile"] .accounts-workspace > .card-head,
+html[data-view="mobile"] .accounts-workspace .account-toolbar {
+  padding: 14px;
+}
+
+html[data-view="mobile"] .w-180,
+html[data-view="mobile"] .w-190,
+html[data-view="mobile"] .w-200,
+html[data-view="mobile"] .w-250,
+html[data-view="mobile"] .w-280,
+html[data-view="mobile"] .w-520 {
+  width: 100%;
+}
