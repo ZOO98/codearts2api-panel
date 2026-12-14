@@ -1,13 +1,26 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import SearchableSelect from '../../components/SearchableSelect.vue';
 import { t as tr } from '../../i18n';
 import { brands } from '../accounts/brands';
+const usageTab = ref<'records' | 'charts' | 'insights'>('records');
 </script>
 <template>
-<section v-once id="tab-overview" class="on" role="tabpanel" aria-labelledby="nav-overview">
+<section id="tab-overview" class="on" role="tabpanel" aria-labelledby="nav-overview" :data-usage-tab="usageTab">
         <div id="usageNotice" class="card" hidden><div class="card-head"><div><h2 id="usageNoticeTitle" role="status"></h2><p class="hint" id="usageNoticeMessage"></p></div><button id="usageNoticeAction" class="btn primary"></button></div></div>
         <div v-once class="usage-kpis" id="kpis" :aria-label="tr('用量汇总')"></div>
-        <div v-once class="usage-range-card">
+        <div class="usage-range-card agy-usage-bar">
+          <div class="agy-seg-desk" role="tablist" :aria-label="tr('用量视图切换')">
+            <button type="button" :class="{on: usageTab === 'records'}" @click="usageTab = 'records'">{{tr('用量记录')}}</button>
+            <button type="button" :class="{on: usageTab === 'charts'}" @click="usageTab = 'charts'">{{tr('分布与趋势')}}</button>
+            <button type="button" :class="{on: usageTab === 'insights'}" @click="usageTab = 'insights'">{{tr('统计详情')}}</button>
+          </div>
+          <select v-model="usageTab" class="agy-seg-mob" :aria-label="tr('用量视图切换')">
+            <option value="records">{{tr('用量记录')}}</option>
+            <option value="charts">{{tr('分布与趋势')}}</option>
+            <option value="insights">{{tr('统计详情')}}</option>
+          </select>
+          <span class="agy-tab-sep" aria-hidden="true"></span>
           <span class="usage-range-label">{{tr('时间范围：')}}</span>
           <div v-once class="usage-date-picker" id="usageDatePicker">
             <button class="btn usage-date-trigger" id="usageDateToggle" aria-expanded="false" aria-controls="usageDatePopover"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg><span id="usagePeriod">{{tr('全部已保存记录')}}</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>

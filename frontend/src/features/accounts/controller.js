@@ -215,11 +215,15 @@ export function renderAccounts(d, {skipCredits = false} = {}) {
         const empty = emptyRow(10, tr("还没有上游账号"));
         empty.cells[0].append(" ", btn(tr("添加账号"), "xs", () => domState.$("#addAccount").click()));
         tb.appendChild(empty);
-        commitRows(); return;
+        commitRows();
+        renderAccountCards([], accts.length);
+        return;
     }
     if (!visible.length) {
         tb.appendChild(emptyRow(10, tr("没有符合条件的账号，请更换筛选条件。")));
-        commitRows(); return;
+        commitRows();
+        renderAccountCards([], accts.length);
+        return;
     }
     visible.forEach(function (a) {
         var statusCell = cell("");
@@ -352,6 +356,7 @@ export function renderAccounts(d, {skipCredits = false} = {}) {
         tb.appendChild(r);
     });
     commitRows();
+    renderAccountCards(visible, accts.length);
 }
 
 export function accountState(a) {
@@ -698,4 +703,163 @@ export function renderAccountCredit(id) {
     platform.querySelector('.account-platform-plan')?.remove();
     const plan = accountPlanName(account);
     if (plan) platform.appendChild(pill(plan, 'account-platform-plan'));
+    syncAccountCardCredit(account);
+}
+
+function decorateQuotaBarTier(container) {
+    const text = container.textContent || '';
+    const match = text.match(/\/\s*([\d,]+(?:\.\d+)?)/);
+    let total = match ? Number(match[1].replace(/,/g, '')) : 0;
+    if (!total) {
+        const nums = text.match(/[\d,]+(?:\.\d+)?/g);
+        if (nums && nums.length) total = Number(nums[0].replace(/,/g, ''));
+    }
+    const tierCls = total >= 5000 ? 'tier-purple' : total >= 2000 ? 'tier-blue' : 'tier-green';
+    container.querySelectorAll('.credit-bar').forEach(bar => {
+        bar.classList.remove('tier-green', 'tier-blue', 'tier-purple');
+        bar.classList.add(tierCls);
+    });
+}
+
+function syncAccountCardCredit(a) {
+    const host = document.getElementById('accountCards');
+    if (!host) return;
+    const card = Array.from(host.children).find(el => el.dataset && el.dataset.accountId === a.id);
+    if (!card) return;
+    const quotaBox = card.querySelector('.agy-card-quota');
+    if (quotaBox) {
+        const updated = creditCell(a);
+        quotaBox.replaceChildren(...updated.childNodes);
+        decorateQuotaBarTier(quotaBox);
+    }
+    const planEl = card.querySelector('.agy-card-plan');
+    const plan = accountPlanName(a);
+    if (planEl) {
+        planEl.textContent = plan || '';
+        planEl.hidden = !plan;
+    }
+}
+
+async function setCardScheduleMode(a, targetMode, slider) {
+    const curMode = !a.enabled ? 'disabled' : (a.paused ? 'keepalive' : 'active');
+    if (curMode === targetMode) return;
+    slider.classList.add('busy');
+    slider.dataset.mode = targetMode;
+    try {
+        if (targetMode === 'active') {
+            if (!a.enabled) await accountOp('toggle', { id: a.id });
+            if (a.paused) await accountOp('resume', { id: a.id });
+        } else if (targetMode === 'keepalive') {
+            if (!a.enabled) await accountOp('toggle', { id: a.id });
+            if (!a.paused) await accountOp('pause', { id: a.id });
+        } else if (targetMode === 'disabled') {
+            if (a.enabled) await accountOp('toggle', { id: a.id });
+        }
+    } catch (e) {
+        slider.dataset.mode = curMode;
+        if (!isAbortError(e)) toast(tr('失败：') + e.message, 'err');
+    } finally {
+        slider.classList.remove('busy');
+    }
+}
+
+function renderAccountCards(visible, totalCount) {
+    const host = document.getElementById('accountCards');
+    if (!host) return;
+    const frag = document.createDocumentFragment();
+    if (!visible.length) {
+        const empty = mk('div', 'agy-acc-empty', totalCount ? tr('没有符合条件的账号，请更换筛选条件。') : tr('还没有上游账号'));
+        if (!totalCount) {
+            empty.append(' ', btn(tr('添加账号'), 'xs primary', () => domState.$('#addAccount')?.click()));
+        }
+        frag.appendChild(empty);
+        host.replaceChildren(frag);
+        return;
+    }
+    visible.forEach(a => {
+        const mode = !a.enabled ? 'disabled' : (a.paused ? 'keepalive' : 'active');
+        const state = accountState(a);
+        const stateLabels = { ready: tr('可用'), paused: tr('挂机中'), cooling: tr('冷却中'), busy: tr('并发满'), disabled: tr('已禁用'), unknown: tr('正常') };
+        const stateTone = state === 'ready' || state === 'unknown' ? 'ok' : (state === 'disabled' ? 'bad' : (state === 'paused' ? 'mute' : 'warn'));
+        const card = mk('article', 'agy-acc-card mode-' + mode);
+        card.dataset.accountId = a.id;
+
+        const head = mk('div', 'agy-card-head');
+        const title = mk('div', 'agy-card-title', a.name || tr('未命名账号'));
+        title.title = a.name || a.id;
+        const slider = mk('div', 'agy-sched-slider');
+        slider.setAttribute('role', 'radiogroup');
+        slider.setAttribute('aria-label', tr('调度状态'));
+        slider.dataset.mode = mode;
+        const thumb = mk('span', 'agy-sched-thumb');
+        thumb.setAttribute('aria-hidden', 'true');
+        slider.appendChild(thumb);
+        [['active', tr('启用')], ['keepalive', tr('挂机')], ['disabled', tr('禁用')]].forEach(([m, lbl]) => {
+            const b = mk('button', '', lbl);
+            b.type = 'button';
+            b.setAttribute('role', 'radio');
+            b.setAttribute('aria-checked', String(mode === m));
+            b.addEventListener('click', () => setCardScheduleMode(a, m, slider));
+            slider.appendChild(b);
+        });
+        head.append(title, slider);
+
+        const statusRow = mk('div', 'agy-card-status');
+        const provLabel = brandName(a.provider || 'codearts') + (a.scope ? ' · ' + (a.scope === 'global' ? tr('国际') : tr('国内')) : '');
+        statusRow.appendChild(mk('span', 'agy-tier-tag t-act', provLabel));
+        const plan = accountPlanName(a);
+        const planTag = mk('span', 'agy-tier-tag t-std agy-card-plan', plan || '');
+        planTag.hidden = !plan;
+        statusRow.appendChild(planTag);
+        const mark = mk('span', 'agy-acc-mark ' + stateTone);
+        mark.append(mk('i', ''), document.createTextNode(stateLabels[state] || tr('正常')));
+        statusRow.appendChild(mark);
+        const metaR = mk('span', 'agy-card-meta-r', a.last_used ? fmtTime(a.last_used) : tr('尚未使用'));
+        statusRow.appendChild(metaR);
+
+        const quotaWrap = mk('div', 'agy-card-quota');
+        const qCell = creditCell(a);
+        quotaWrap.replaceChildren(...qCell.childNodes);
+        decorateQuotaBarTier(quotaWrap);
+
+        const foot = mk('div', 'agy-card-foot');
+        const capStr = a.pool ? tr('并发 ') + a.pool.in_flight + '/' + a.pool.max_in_flight : sourceName(a.source);
+        foot.appendChild(mk('span', 'agy-card-foot-l', capStr));
+        const footR = mk('span', 'agy-card-foot-r');
+        if (a.interactive_claim_supported && a.enabled && !a.claimed_today) {
+            const cBtn = btn(tr('验证领取'), 'agy-link-btn', () => openInteractiveClaim(a.id));
+            footR.appendChild(cBtn);
+        }
+        const details = mk('div', 'agy-card-details');
+        details.hidden = !expandedAccounts.has(a.id);
+        const toggleBtn = btn(expandedAccounts.has(a.id) ? tr('收起') : tr('详情'), 'agy-link-btn', () => {
+            if (expandedAccounts.has(a.id)) expandedAccounts.delete(a.id); else expandedAccounts.add(a.id);
+            const open = expandedAccounts.has(a.id);
+            details.hidden = !open;
+            toggleBtn.textContent = open ? tr('收起') : tr('详情');
+        });
+        footR.appendChild(toggleBtn);
+        foot.appendChild(footR);
+
+        const kv1 = mk('div', 'agy-det-kv');
+        kv1.append(mk('span', '', tr('凭据')), mk('span', 'mono', a.non_expiring ? tr('长期密钥') : a.permanent ? tr('永不过期') : a.expires_at ? (a.expires_in <= 0 ? tr('已过期') : fmtDur(a.expires_in)) : '—'));
+        details.appendChild(kv1);
+        if (a.last_err) {
+            const kvErr = mk('div', 'agy-det-kv');
+            kvErr.append(mk('span', '', tr('最近错误')), mk('span', 'err-text', a.last_err));
+            details.appendChild(kvErr);
+        }
+        const detActs = mk('div', 'agy-det-acts');
+        detActs.appendChild(btn(tr('探活'), 'xs ghost', () => checkin(a.id)));
+        detActs.appendChild(btn(tr('刷新额度'), 'xs ghost', () => refreshAccountCredit(a.id)));
+        detActs.appendChild(btn(tr('并发'), 'xs ghost', () => openAccountConcurrency(a)));
+        detActs.appendChild(btn(tr('代理'), 'xs ghost', () => window.dispatchEvent(new CustomEvent('account-egress', { detail: a.id }))));
+        if (a.growth_tasks_supported) detActs.appendChild(btn(tr('成长任务'), 'xs ghost', () => openGrowth(a)));
+        detActs.appendChild(btn(tr('删除'), 'xs ghost danger', () => showDeleteAccount(a)));
+        details.appendChild(detActs);
+
+        card.append(head, statusRow, quotaWrap, foot, details);
+        frag.appendChild(card);
+    });
+    host.replaceChildren(frag);
 }

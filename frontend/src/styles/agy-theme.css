@@ -41,6 +41,8 @@
   --err-soft: #fef2f2;
   --err-line: #fecaca;
 
+  --font: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Microsoft YaHei", monospace;
   --r-xs: 4px;
   --r-sm: 8px;
   --r-md: 12px;
@@ -89,6 +91,8 @@
   --err-soft: rgba(239, 68, 68, 0.14);
   --err-line: rgba(248, 113, 113, 0.30);
 
+  --font: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Microsoft YaHei", monospace;
   --r-xs: 4px;
   --r-sm: 8px;
   --r-md: 12px;
@@ -736,4 +740,343 @@ html[data-view="mobile"] .w-250,
 html[data-view="mobile"] .w-280,
 html[data-view="mobile"] .w-520 {
   width: 100%;
+}
+
+/* ==========================================================================
+   AGY v1.3 DEEP UPGRADE: YaHei Font, 3-Col Account Cards, 3-State Slider,
+   Quota-Tier Colored Progress Bars, Draggable Column Resizers & Tabbed Views
+   ========================================================================== */
+body, button, input, select, textarea {
+  font-family: "Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* 1. Fixed-Layout No-Overflow Desktop Tables + Draggable Column Resizers */
+html[data-view="desktop"] table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+table th, table td {
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agy-col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+  user-select: none;
+  z-index: 4;
+}
+.agy-col-resizer::after {
+  content: "";
+  position: absolute;
+  top: 22%;
+  bottom: 22%;
+  right: 2px;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background-color 0.14s ease;
+}
+th:hover .agy-col-resizer::after,
+.agy-col-resizer.dragging::after {
+  background: rgba(37, 99, 235, 0.55);
+}
+
+/* 图5 style multi-line color differentiation in usage & record tables */
+.usage-table .usage-log-model { font-weight: 600; color: var(--text); }
+.usage-table .usage-log-sub { color: var(--accent-text); font-weight: 500; }
+.usage-table .usage-cache-value { color: var(--ok); font-weight: 600; }
+.record-secondary { color: var(--accent-text); opacity: 0.85; }
+
+/* Remove gradient/wash fill under trend lines for crisp smooth Bezier curves */
+.usage-trend-area { display: none; }
+
+/* 2. AGY 3-Column Compact Account Cards */
+#tab-accounts .accounts-workspace .account-table-wrap {
+  display: none;
+}
+.agy-acc-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 20px;
+  align-items: start;
+}
+@media (max-width: 1080px) {
+  .agy-acc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html[data-view="mobile"] .agy-acc-cards {
+  grid-template-columns: 1fr;
+  padding: 12px;
+  gap: 10px;
+}
+.agy-acc-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.agy-acc-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 13px 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.16s ease;
+  min-width: 0;
+}
+.agy-acc-card:hover { border-color: rgba(37, 99, 235, 0.28); }
+.agy-acc-card.mode-keepalive {
+  background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+  border-color: rgba(37, 99, 235, 0.24);
+}
+:root:not([data-theme="light"]) .agy-acc-card.mode-keepalive {
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.12) 0%, var(--surface) 100%);
+}
+.agy-acc-card.mode-disabled {
+  background: var(--surface-2);
+  border-style: dashed;
+  opacity: 0.84;
+}
+.agy-acc-card.mode-disabled:hover { opacity: 1; }
+.agy-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.agy-card-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agy-sched-slider {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 114px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--agy-seg-bg);
+  border: 1px solid var(--agy-seg-border);
+  flex: none;
+  user-select: none;
+}
+.agy-sched-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / 3);
+  height: calc(100% - 4px);
+  border-radius: 6px;
+  background: #143b32;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+  pointer-events: none;
+}
+.agy-sched-slider[data-mode="keepalive"] .agy-sched-thumb {
+  transform: translateX(100%);
+  background: #1d4ed8;
+}
+.agy-sched-slider[data-mode="disabled"] .agy-sched-thumb {
+  transform: translateX(200%);
+  background: #52525b;
+}
+.agy-sched-slider button {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  height: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.agy-sched-slider button[aria-checked="true"] { color: #ffffff; }
+.agy-sched-slider.busy { opacity: 0.6; pointer-events: none; }
+html[data-view="mobile"] .agy-sched-slider { width: 126px; height: 28px; }
+
+.agy-card-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.agy-tier-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.agy-tier-tag.t-act { background: #eef4ff; color: #365fb0; border: 1px solid #c5d7fb; }
+.agy-tier-tag.t-std { background: #effaf5; color: #2e7a62; border: 1px solid #a3dec8; }
+:root:not([data-theme="light"]) .agy-tier-tag.t-act { background: rgba(59, 130, 246, 0.16); color: #93c5fd; border-color: rgba(96, 165, 250, 0.34); }
+:root:not([data-theme="light"]) .agy-tier-tag.t-std { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(52, 211, 153, 0.3); }
+.agy-acc-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.agy-acc-mark i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; }
+.agy-acc-mark.ok { color: var(--ok); }
+.agy-acc-mark.warn { color: var(--warn); }
+.agy-acc-mark.bad { color: var(--err); }
+.agy-acc-mark.mute { color: var(--text-3); }
+.agy-card-meta-r {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.agy-card-quota {
+  margin-top: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+}
+.agy-card-quota .credit-bar { width: 100%; height: 5px; margin: 3px 0; }
+.agy-card-quota .credit-bar.tier-green progress::-webkit-progress-value { background: #059669; }
+.agy-card-quota .credit-bar.tier-green progress::-moz-progress-bar { background: #059669; }
+.agy-card-quota .credit-bar.tier-blue progress::-webkit-progress-value { background: #2563eb; }
+.agy-card-quota .credit-bar.tier-blue progress::-moz-progress-bar { background: #2563eb; }
+.agy-card-quota .credit-bar.tier-purple progress::-webkit-progress-value { background: #7c3aed; }
+.agy-card-quota .credit-bar.tier-purple progress::-moz-progress-bar { background: #7c3aed; }
+
+.agy-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.agy-card-foot-l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agy-card-foot-r { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.agy-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  height: auto;
+  font-size: 11.5px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.agy-link-btn:hover { color: var(--accent-text); background: transparent; border-color: transparent; }
+.agy-card-details {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+}
+.agy-card-details[hidden] { display: none; }
+.agy-det-kv { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.agy-det-kv span:first-child { color: var(--text-3); flex: none; }
+.agy-det-kv span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agy-det-acts { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 4px; }
+
+/* 3. Segmented Switchers (Desktop Sliders | Mobile Dropdowns) for Usage & Settings */
+.agy-seg-desk {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--agy-seg-bg);
+  border: 1px solid var(--agy-seg-border);
+}
+.agy-seg-desk button {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.agy-seg-desk button.on {
+  background: #143b32;
+  color: #ffffff;
+}
+:root:not([data-theme="light"]) .agy-seg-desk button.on {
+  background: #2563eb;
+  color: #ffffff;
+}
+.agy-seg-mob { display: none; width: auto; height: 32px; font-size: 12.5px; }
+.agy-tab-sep { display: inline-block; width: 1px; height: 18px; background: var(--line-2); margin: 0 4px; }
+html[data-view="mobile"] .agy-seg-desk,
+html[data-view="mobile"] .agy-tab-sep { display: none; }
+html[data-view="mobile"] .agy-seg-mob { display: inline-block; }
+
+/* Usage View Tab Visibility (keeps all DOM IDs mounted) */
+#tab-overview[data-usage-tab="records"] .usage-charts-grid,
+#tab-overview[data-usage-tab="records"] .usage-insights { display: none; }
+#tab-overview[data-usage-tab="charts"] .usage-record-filters,
+#tab-overview[data-usage-tab="charts"] .usage-history-card,
+#tab-overview[data-usage-tab="charts"] .usage-insights { display: none; }
+#tab-overview[data-usage-tab="insights"] .usage-charts-grid,
+#tab-overview[data-usage-tab="insights"] .usage-record-filters,
+#tab-overview[data-usage-tab="insights"] .usage-history-card { display: none; }
+
+/* Settings View Horizontal Tab Switcher */
+#tab-settings .settings-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#tab-settings .settings-index {
+  position: static;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--panel-shadow);
+}
+#tab-settings .settings-index-link {
+  margin-left: auto;
+  font-size: 12.5px;
+}
+#tab-settings[data-settings-cat="routing"] .settings-section:not(#routing),
+#tab-settings[data-settings-cat="traffic"] .settings-section:not(#traffic),
+#tab-settings[data-settings-cat="platforms"] .settings-section:not(#platforms),
+#tab-settings[data-settings-cat="maintenance"] .settings-section:not(#maintenance),
+#tab-settings[data-settings-cat="externalSearch"] .settings-section:not(#externalSearch) {
+  display: none;
 }

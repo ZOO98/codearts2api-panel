@@ -56,6 +56,7 @@ import CredentialImport from './providers/CredentialImport.vue';
             </select>
             <button class="btn xs" id="accountBulkStart">{{tr('操作所选账号')}}</button>
           </div>
+          <div v-once id="accountCards" class="agy-acc-cards" role="region" :aria-label="tr('账号卡片列表')"></div>
           <div v-once class="table-wrap account-table-wrap" tabindex="0" role="region" :aria-label="tr('账号管理 ')">
             <table class="account-table admin-record-table">
               <thead><tr><th data-column="select"><input type="checkbox" id="accountSelectAll" :aria-label="tr('选择本页账号')"></th><th data-column="identity">{{tr('名称')}}</th><th data-column="platform">{{tr('平台')}}</th><th data-column="status">{{tr('状态')}}</th><th data-column="capacity">{{tr('并发')}}</th><th data-column="quota">{{tr('额度与用量')}}</th><th data-column="credential">{{tr('凭据有效期')}}</th><th data-column="reward">{{tr('奖励')}}</th><th data-column="lastUsed">{{tr('最近使用')}}</th><th data-column="actions">{{tr('操作')}}</th></tr></thead>

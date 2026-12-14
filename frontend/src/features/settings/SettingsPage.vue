@@ -1,25 +1,33 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import UiIcon from '../../components/UiIcon.vue';
 import SearchServices from './SearchServices.vue';
 import { t as tr } from '../../i18n';
 const destinations = [
   ['routing', tr('模型与调度')], ['traffic', tr('流量与计费')],
   ['platforms', tr('平台搜索')], ['maintenance', tr('维护与安全')],
-  ['externalSearch', tr('外部搜索')],
+  ['externalSearch', tr('外部搜索')], ['all', tr('全部')],
 ] as const;
+const activeSection = ref<string>('routing');
 
 function jump(id: string) {
-  const target = document.getElementById(id);
-  target?.scrollIntoView({block: 'start'});
-  target?.focus({preventScroll: true});
+  activeSection.value = id;
+  if (id !== 'all') {
+    const target = document.getElementById(id);
+    target?.focus({preventScroll: true});
+  }
 }
 </script>
 <template>
-<section id="tab-settings" role="tabpanel" aria-labelledby="nav-settings">
+<section id="tab-settings" role="tabpanel" aria-labelledby="nav-settings" :data-settings-cat="activeSection">
   <div class="settings-layout">
     <nav class="settings-index" :aria-label="tr('设置目录')">
-      <h2>{{tr('设置目录')}}</h2>
-      <button v-for="[id, title] in destinations" :key="id" type="button" @click="jump(id)">{{title}}</button>
+      <div class="agy-seg-desk">
+        <button v-for="[id, title] in destinations" :key="id" type="button" :class="{on: activeSection === id}" @click="jump(id)">{{title}}</button>
+      </div>
+      <select v-model="activeSection" class="agy-seg-mob" :aria-label="tr('设置分组')">
+        <option v-for="[id, title] in destinations" :key="id" :value="id">{{title}}</option>
+      </select>
       <a href="#prompts" class="settings-index-link"><span>{{tr('前往提示词管理')}}</span><UiIcon name="arrow-right" /></a>
     </nav>
     <div class="settings-content">
