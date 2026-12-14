@@ -1368,9 +1368,12 @@ html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-range-car
 }
 html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-range-card .agy-seg-mob {
   height: 28px;
-  padding: 0 6px;
+  padding: 0 22px 0 8px;
   font-size: 11px;
   flex: none;
+  white-space: nowrap;
+  appearance: none;
+  -webkit-appearance: none;
 }
 html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-date-picker {
   flex: 1 1 0;
@@ -1456,6 +1459,14 @@ html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-paginatio
   padding: 8px 10px;
   gap: 6px;
   font-size: 11px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview #usagePageSize {
+  height: 26px;
+  padding: 0 22px 0 7px;
+  font-size: 11px;
+  min-width: 68px;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 /* Mobile · Keys Page (Compact Card Layout — Zero Horizontal Scroll + Small Crisp Typography) */
