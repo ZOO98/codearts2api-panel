@@ -718,6 +718,13 @@ function decorateQuotaBarTier(container) {
     container.querySelectorAll('.credit-bar').forEach(bar => {
         bar.classList.remove('tier-green', 'tier-blue', 'tier-purple');
         bar.classList.add(tierCls);
+        const prog = bar.querySelector('progress');
+        if (prog && prog.dataset.agyFlipped !== '1') {
+            const used = Number(prog.value || 0);
+            const max = Number(prog.max || 100) || 100;
+            prog.value = Math.max(0, Math.min(max, max - used));
+            prog.dataset.agyFlipped = '1';
+        }
     });
 }
 

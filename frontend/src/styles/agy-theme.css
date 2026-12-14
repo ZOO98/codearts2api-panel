@@ -917,6 +917,7 @@ html[data-view="mobile"] .agy-sched-slider { width: 126px; height: 28px; }
   min-width: 0;
   flex-wrap: wrap;
 }
+.agy-tier-tag[hidden] { display: none !important; }
 .agy-tier-tag {
   display: inline-flex;
   align-items: center;
