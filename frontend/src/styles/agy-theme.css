@@ -227,10 +227,25 @@ body {
   border-color: var(--err-line);
 }
 
-/* Zero Left-Edge Accent Stripes (AGY Discipline) */
+/* Zero Left-Edge Accent Stripes (AGY Discipline: no left colored bars on cards, rows, or toasts) */
 .account-table td:first-child,
 .account-table tr[data-state] td:first-child {
   border-left: 0;
+}
+
+.toast {
+  border: 1px solid var(--line-2);
+  border-left-width: 1px;
+  border-left-color: var(--line-2);
+  background: var(--surface);
+}
+
+.toast.ok {
+  border-color: var(--ok-line);
+}
+
+.toast.err {
+  border-color: var(--err-line);
 }
 
 /* Shallow-Track Segmented Controls */
