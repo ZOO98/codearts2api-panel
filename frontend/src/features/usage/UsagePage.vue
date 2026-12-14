@@ -4,9 +4,10 @@ import SearchableSelect from '../../components/SearchableSelect.vue';
 import { t as tr } from '../../i18n';
 import { brands } from '../accounts/brands';
 const usageTab = ref<'records' | 'charts' | 'insights'>('records');
+const filtersOpen = ref(false);
 </script>
 <template>
-<section id="tab-overview" class="on" role="tabpanel" aria-labelledby="nav-overview" :data-usage-tab="usageTab">
+<section id="tab-overview" class="on" role="tabpanel" aria-labelledby="nav-overview" :data-usage-tab="usageTab" :data-filters-open="filtersOpen ? '1' : '0'">
         <div id="usageNotice" class="card" hidden><div class="card-head"><div><h2 id="usageNoticeTitle" role="status"></h2><p class="hint" id="usageNoticeMessage"></p></div><button id="usageNoticeAction" class="btn primary"></button></div></div>
         <div v-once class="usage-kpis" id="kpis" :aria-label="tr('用量汇总')"></div>
         <div class="usage-range-card agy-usage-bar">
@@ -20,6 +21,7 @@ const usageTab = ref<'records' | 'charts' | 'insights'>('records');
             <option value="charts">{{tr('分布与趋势')}}</option>
             <option value="insights">{{tr('统计详情')}}</option>
           </select>
+          <button v-show="usageTab === 'records'" id="usageMobFilterToggle" type="button" class="btn xs ghost agy-mob-lite-only" :class="{open: filtersOpen}" :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen">{{filtersOpen ? tr('筛选 ▴') : tr('筛选 ▾')}}</button>
           <span class="agy-tab-sep" aria-hidden="true"></span>
           <span class="usage-range-label">{{tr('时间范围：')}}</span>
           <div v-once class="usage-date-picker" id="usageDatePicker">

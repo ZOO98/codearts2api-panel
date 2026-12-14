@@ -1132,3 +1132,284 @@ html[data-view="mobile"] .agy-seg-mob { display: inline-block; }
 #tab-settings:not([data-settings-cat="externalSearch"]) #externalSearch {
   display: none;
 }
+
+/* ==========================================================================
+   MOBILE LITE MODE (html[data-view="mobile"][data-mob-density="lite"])
+   Synchronized with WB Mobile Lite Principles:
+   - Remix icon topbar + collapsed dropdown menu + default lite toggle
+   - Ultra-compact account cards & compressed pool stats
+   - Homepage-style 1-line compact KPI grid for Usage overview + collapsible filters
+   - Zero-overflow 3-col Usage & Log tables + tap-to-open detail modal
+   ========================================================================== */
+.ri-ico {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  flex: none;
+}
+.agy-view-btn {
+  padding: 0 8px;
+  min-width: 32px;
+}
+.agy-mob-density-btn,
+.agy-mob-topmenu-wrap,
+.agy-mob-lite-only {
+  display: none;
+}
+html[data-view="mobile"] .agy-mob-density-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 7px;
+}
+html[data-view="mobile"] .agy-mob-density-btn .ri-ico { width: 14px; height: 14px; }
+html[data-view="mobile"] .agy-mob-density-btn.lite {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+}
+html[data-view="mobile"] .agy-mob-topmenu-wrap {
+  display: inline-flex;
+  position: relative;
+}
+html[data-view="mobile"] .agy-mob-topmenu-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  justify-content: center;
+}
+html[data-view="mobile"] .topbar-actions > #viewModeToggle,
+html[data-view="mobile"] .topbar-actions > .locale-switcher,
+html[data-view="mobile"] .topbar-actions > #themeToggle,
+html[data-view="mobile"] .topbar-actions > .account-menu {
+  display: none;
+}
+.agy-mob-topmenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 144px;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  box-shadow: var(--pop);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.agy-mob-topmenu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.agy-mob-topmenu button:hover { background: var(--surface-2); }
+.agy-mob-topmenu button.danger { color: var(--err); }
+
+/* Detail Modal (Usage & Logs tap-to-inspect) */
+.agy-clickable-row { cursor: pointer; }
+.agy-clickable-row:hover { background: var(--surface-2); }
+.agy-det-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.agy-det-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.agy-det-row .dk { color: var(--text-3); flex: none; font-size: 11.5px; }
+.agy-det-row .dv { color: var(--text); font-family: var(--mono); font-weight: 600; text-align: right; word-break: break-all; }
+.agy-det-row.full { flex-direction: column; align-items: stretch; gap: 4px; }
+.agy-det-row.full .dv { text-align: left; font-weight: 500; font-size: 11.5px; white-space: pre-wrap; }
+
+/* Mobile Lite · Accounts Page */
+html[data-view="mobile"][data-mob-density="lite"] .agy-mob-lite-only {
+  display: inline-flex;
+  align-items: center;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .connection-strip,
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .account-welfare,
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .account-mobile-select {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .pool-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 8px;
+  margin-bottom: 10px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .pool-stats > * {
+  padding: 5px 8px;
+  min-height: 0;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .accounts-workspace > .card-head {
+  padding: 9px 10px;
+  gap: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .accounts-workspace > .card-head h2 { font-size: 14px; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .accounts-workspace > .card-head .btn {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .account-toolbar {
+  padding: 8px 10px;
+  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .account-toolbar .account-search {
+  grid-column: 1 / -1;
+}
+html[data-view="mobile"][data-mob-density="lite"] .agy-acc-cards {
+  padding: 8px;
+  gap: 7px;
+}
+html[data-view="mobile"][data-mob-density="lite"] .agy-acc-card {
+  padding: 8px 10px 7px;
+  border-radius: 10px;
+}
+html[data-view="mobile"][data-mob-density="lite"] .agy-card-title { font-size: 12.5px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-sched-slider { width: 104px; height: 22px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-sched-slider button { font-size: 10.5px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-card-status { margin-top: 4px; gap: 4px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-tier-tag { height: 16px; padding: 0 5px; font-size: 10px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-acc-mark { font-size: 10.5px; gap: 3px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-card-meta-r { font-size: 10px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-card-quota { margin-top: 5px; gap: 3px; font-size: 11px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-card-quota .quota-balance-number { font-size: 13px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-card-quota .credit-bar { height: 4px; margin: 2px 0; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-card-quota .sub { font-size: 10.5px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-card-foot { margin-top: 5px; padding-top: 5px; font-size: 10.5px; }
+html[data-view="mobile"][data-mob-density="lite"] .agy-link-btn { font-size: 10.5px; padding: 1px 3px; }
+
+/* Mobile Lite · Usage Page (Homepage-style 1-line compact KPI pills + collapsible filters + 3-col table) */
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-kpi {
+  padding: 7px 9px;
+  border-radius: 9px;
+  gap: 0;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-icon,
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-sub {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-kpi-content {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-label { font-size: 11px; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-value { font-size: 14px; line-height: 1.15; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-range-card {
+  padding: 8px 10px;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-range-label,
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-timezone,
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-history-card .card-sub {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview[data-filters-open="0"] .usage-record-filters {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-record-filters {
+  padding: 10px;
+  gap: 8px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview #usageMobFilterToggle.open {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-history-card .table-wrap {
+  overflow-x: hidden;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  font-size: 11.5px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table th,
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table td {
+  padding: 7px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table th:nth-child(2),
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table td:nth-child(2),
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table th:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table td:nth-child(5),
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table th:nth-child(6),
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table td:nth-child(6),
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table th:nth-child(7),
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table td:nth-child(7) {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table th:nth-child(1) { width: 46%; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table th:nth-child(3) { width: 20%; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview table.usage-table th:nth-child(4) { width: 34%; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-finish,
+html[data-view="mobile"][data-mob-density="lite"] #tab-overview .usage-log-sub { display: none; }
+
+/* Mobile Lite · Logs Page (3-col zero-overflow table + tap-to-inspect modal) */
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs .table-wrap { overflow-x: hidden; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs table.admin-record-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  font-size: 11.5px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs table.admin-record-table th,
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs table.admin-record-table td {
+  padding: 7px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="requests"] table th:not(:nth-child(1)):not(:nth-child(2)):not(:nth-child(4)),
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="requests"] table td:not(:nth-child(1)):not(:nth-child(2)):not(:nth-child(4)) {
+  display: none;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="requests"] table th:nth-child(1) { width: 28%; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="requests"] table th:nth-child(2) { width: 52%; }
+html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="requests"] table th:nth-child(4) { width: 20%; }

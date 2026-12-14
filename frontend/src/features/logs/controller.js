@@ -4,6 +4,7 @@ import { isAbortError } from '../../api/client';
 // Native DOM controller: this feature exclusively owns its static Vue subtree.
 import { domState, fmtTime, toast } from '../../shared/dom';
 import { api } from '../../api/client';
+import { openRecordDetail } from '../../shared/record-detail';
 import { sessionState } from '../../app/session';
 import { reactive } from 'vue';
 export const auditPager = reactive({ page: 1, size: 50, total: 0 });
@@ -26,11 +27,28 @@ export function renderLogs(logs) {
             return tr("第 ") + a.number + tr(" 次：") + (a.duration_ms == null ? "—" : a.duration_ms + "ms") +
                 (a.status ? " · " + a.status : "") + (a.error_kind ? " · " + a.error_kind : "");
         }).join("\n");
-        tb.appendChild(row([
+        const trEl = row([
             cell(fmtTime(l.time), "muted"), cell((l.requested_model && l.requested_model !== l.model ? l.requested_model + " → " : "") + l.model, "mono"), cell(l.stream ? tr("是") : tr("否"), "mono"),
             st, elapsed, cell(l.prompt_len + " / " + l.output_len, "mono"),
             cell(l.account, "mono"), cell(l.key, "mono"), errCell
-        ]));
+        ]);
+        trEl.classList.add("agy-clickable-row");
+        trEl.addEventListener("click", function () {
+            const pairs = [
+                [tr("时间"), fmtTime(l.time)],
+                [tr("模型"), (l.requested_model && l.requested_model !== l.model ? l.requested_model + " → " : "") + (l.model || "—")],
+                [tr("状态"), String(l.status || "—")],
+                [tr("流式"), l.stream ? tr("是") : tr("否")],
+                [tr("首段 / 总耗时"), (l.first_token_ms == null ? "—" : l.first_token_ms + "ms") + " / " + l.latency_ms + "ms"],
+                [tr("入 / 出"), (l.prompt_len ?? 0) + " / " + (l.output_len ?? 0)],
+                [tr("账号"), l.account || "—"],
+                [tr("密钥"), l.key || "—"],
+            ];
+            if (elapsed.title) pairs.push([tr("重试记录"), elapsed.title, true]);
+            if (l.err) pairs.push([tr("错误信息"), String(l.err), true]);
+            openRecordDetail(tr("请求日志明细"), l.model || "", pairs);
+        });
+        tb.appendChild(trEl);
     });
 }
 

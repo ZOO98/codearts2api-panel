@@ -8,6 +8,7 @@ import { isAbortError } from '../../api/client';
 import { domState, fmtTime, toast } from '../../shared/dom';
 import { listen } from '../../shared/lifecycle';
 import { api } from '../../api/client';
+import { openRecordDetail } from '../../shared/record-detail';
 const usageState = {};
 export function usageNumber(n) {
     n = Number(n || 0);
@@ -428,7 +429,27 @@ export function refreshUsageLogs() {
             const costCell = cell(l.estimated_cost ? money(l.estimated_cost.amount, l.estimated_cost.currency) + (l.estimated_cost.partial ? tr("（部分）") : "") : "—", "usage-money");
             const source = priceKind(l.estimated_cost?.price_kind);
             if (source) costCell.appendChild(mk("span", "usage-log-sub", source));
-            tb.appendChild(row([model, protocol, status, tokens, costCell, cell((l.latency_ms / 1000).toFixed(2) + "s"), date]));
+            const trEl = row([model, protocol, status, tokens, costCell, cell((l.latency_ms / 1000).toFixed(2) + "s"), date]);
+            trEl.classList.add("agy-clickable-row");
+            trEl.addEventListener("click", function () {
+                const pairs = [
+                    [tr("时间"), fmtTime(l.time)],
+                    [tr("模型"), (l.requested_model && l.requested_model !== l.model ? l.requested_model + " → " : "") + (l.model || "—")],
+                    [tr("上游"), usageSeriesName(l.provider || "codearts", "providers")],
+                    [tr("接口"), usageSeriesName(l.protocol || "unknown", "protocols")],
+                    [tr("状态"), String(l.status || "—") + (l.finish_reason ? " · " + l.finish_reason : "")],
+                    [tr("总 Token"), number(input + output)],
+                    [tr("非缓存输入"), number(input - cached)],
+                    [tr("输出"), u.partial && !output ? "—" : number(output)],
+                    [tr("缓存命中"), number(cached)],
+                    [tr("估算费用"), l.estimated_cost ? money(l.estimated_cost.amount, l.estimated_cost.currency) : "—"],
+                    [tr("耗时"), (l.latency_ms / 1000).toFixed(2) + "s"],
+                ];
+                if (l.request_id) pairs.push([tr("请求 ID"), String(l.request_id)]);
+                if (l.err) pairs.push([tr("错误信息"), String(l.err), true]);
+                openRecordDetail(tr("用量请求明细"), l.model || "", pairs);
+            });
+            tb.appendChild(trEl);
         });
     }).catch(function (e) { if (isAbortError(e)) return;
         if (seq !== usageState.usageView.seq)

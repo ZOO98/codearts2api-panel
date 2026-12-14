@@ -1,8 +1,10 @@
 import { ref } from 'vue';
 
 export type ViewMode = 'mobile' | 'desktop';
+export type MobDensity = 'lite' | 'full';
 
 const STORAGE_KEY = 'codearts2api_view_mode';
+const DENSITY_KEY = 'codearts2api_mob_density';
 
 function detectPhoneDevice(rawW: number): boolean {
   if (typeof window === 'undefined') return false;
@@ -17,6 +19,31 @@ function detectPhoneDevice(rawW: number): boolean {
 }
 
 export const viewMode = ref<ViewMode>('desktop');
+export const mobDensity = ref<MobDensity>('lite');
+
+export function syncMobDensity(): MobDensity {
+  if (typeof document === 'undefined') return 'lite';
+  let saved = '';
+  try {
+    saved = localStorage.getItem(DENSITY_KEY) || '';
+  } catch {
+    /* optional storage */
+  }
+  const next: MobDensity = saved === 'full' ? 'full' : 'lite';
+  document.documentElement.dataset.mobDensity = next;
+  mobDensity.value = next;
+  return next;
+}
+
+export function toggleMobDensity(): MobDensity {
+  const next: MobDensity = mobDensity.value === 'lite' ? 'full' : 'lite';
+  try {
+    localStorage.setItem(DENSITY_KEY, next);
+  } catch {
+    /* optional storage */
+  }
+  return syncMobDensity();
+}
 
 export function syncViewMode(): ViewMode {
   if (typeof document === 'undefined' || typeof window === 'undefined') return 'desktop';
@@ -44,6 +71,7 @@ export function syncViewMode(): ViewMode {
     delete el.dataset.desktopSite;
   }
   viewMode.value = next;
+  syncMobDensity();
   return next;
 }
 
