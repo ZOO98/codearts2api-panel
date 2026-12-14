@@ -1469,22 +1469,149 @@ html[data-view="mobile"][data-mob-density="lite"] #tab-overview #usagePageSize {
   -webkit-appearance: none;
 }
 
-/* Mobile · Keys Page (Compact Card Layout — Zero Horizontal Scroll + Small Crisp Typography) */
-html[data-view="mobile"] #tab-keys .card-head {
-  padding: 9px 10px;
+/* Auth / Login Page — True Viewport Centering (Desktop, Mobile 100dvh, & Desktop-Site Zoom) */
+.auth-page {
+  position: relative;
+  min-height: 100svh;
+  min-height: var(--agy-vh, 100dvh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56px 16px 28px;
 }
-html[data-view="mobile"] #tab-keys .card-head h2 { font-size: 14px; }
-html[data-view="mobile"] #tab-keys .record-toolbar {
-  padding: 8px 10px;
-  gap: 6px;
+.auth-page > .auth-card {
+  margin: auto 0;
 }
-html[data-view="mobile"] #tab-keys .record-toolbar input,
-html[data-view="mobile"] #tab-keys .record-toolbar select,
-html[data-view="mobile"] #tab-keys .record-toolbar .btn {
-  height: 30px;
-  font-size: 11.5px;
+html[data-view="mobile"] .auth-page {
+  padding: 52px 16px 24px;
 }
-html[data-view="mobile"] #tab-keys .table-wrap { overflow-x: hidden; }
+html[data-view="mobile"] .auth-theme {
+  top: 12px;
+  right: 12px;
+}
+html[data-view="mobile"] .auth-card {
+  max-width: 380px;
+  padding: 22px 18px;
+}
+html[data-view="mobile"] .auth-card .brand {
+  margin-bottom: 16px;
+}
+html[data-view="mobile"] .auth-heading {
+  margin-bottom: 16px;
+}
+html[data-view="mobile"] .auth-heading h1 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+html[data-view="mobile"] .auth-card .field {
+  margin-bottom: 14px;
+}
+
+/* Mobile · Global Select Normalization & Horizontal Compact Row Actions */
+html[data-view="mobile"] select:not([multiple]) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+html[data-view="mobile"] select:not([multiple])::picker-icon {
+  display: none;
+}
+html[data-view="mobile"] .console-layout .btn.row-action:not(.row-icon-only) {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 550;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+html[data-view="mobile"] .console-layout .btn.row-action:not(.row-icon-only)::before {
+  width: 12px;
+  height: 12px;
+}
+html[data-view="mobile"] .console-layout .btn.row-action.row-delete {
+  color: var(--err);
+  border-color: var(--err-line);
+  background: var(--err-soft);
+}
+html[data-view="mobile"] .console-layout .btn.row-action.row-icon-only {
+  display: inline-flex;
+  flex-direction: row;
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  background: transparent;
+  vertical-align: middle;
+}
+html[data-view="mobile"] .console-layout .btn.row-action.row-icon-only::before {
+  width: 13px;
+  height: 13px;
+}
+
+/* Mobile · Keys Page (Clean Modern Card List — Zero Redundant Title, Flush 2-Row Toolbar, Horizontal Actions) */
+html[data-view="mobile"] #tab-keys .record-workspace > .card-head {
+  display: none;
+}
+html[data-view="mobile"] #tab-keys .record-workspace > .record-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  padding: 10px 10px 8px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+}
+html[data-view="mobile"] #tab-keys .record-toolbar .record-search {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: none;
+  flex: none;
+}
+html[data-view="mobile"] #tab-keys .record-toolbar .record-search input {
+  height: 32px;
+  font-size: 12px;
+  padding-inline-start: 32px;
+}
+html[data-view="mobile"] #tab-keys .record-toolbar .record-search > .ico {
+  left: 10px;
+  width: 14px;
+  height: 14px;
+}
+html[data-view="mobile"] #tab-keys .record-toolbar > select {
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  font-size: 12px;
+  padding: 0 24px 0 9px;
+}
+html[data-view="mobile"] #tab-keys .record-toolbar .record-command {
+  margin: 0;
+}
+html[data-view="mobile"] #tab-keys .record-toolbar .record-command .btn {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+html[data-view="mobile"] #tab-keys .record-workspace > .table-wrap {
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px 4px;
+  overflow-x: hidden;
+}
 html[data-view="mobile"] #tab-keys table.admin-record-table,
 html[data-view="mobile"] #tab-keys table.admin-record-table tbody {
   display: block;
@@ -1495,12 +1622,15 @@ html[data-view="mobile"] #tab-keys table.admin-record-table thead { display: non
 html[data-view="mobile"] #tab-keys #keys tr {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 8px;
+  gap: 6px 8px;
   padding: 9px 10px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   align-items: center;
 }
-html[data-view="mobile"] #tab-keys #keys tr:last-child { border-bottom: 0; }
+html[data-view="mobile"] #tab-keys #keys tr:last-child { margin-bottom: 0; }
 html[data-view="mobile"] #tab-keys #keys td {
   display: block;
   padding: 0;
@@ -1513,8 +1643,8 @@ html[data-view="mobile"] #tab-keys #keys td {
 html[data-view="mobile"] #tab-keys #keys td:nth-child(1) {
   grid-column: 1;
   grid-row: 1;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 650;
   color: var(--text);
 }
 html[data-view="mobile"] #tab-keys #keys td:nth-child(4) {
@@ -1530,7 +1660,7 @@ html[data-view="mobile"] #tab-keys #keys td:nth-child(2) {
 html[data-view="mobile"] #tab-keys #keys .key-field {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   width: 100%;
   max-width: none;
 }
@@ -1539,85 +1669,164 @@ html[data-view="mobile"] #tab-keys #keys .key-input-wrap {
   min-width: 0;
 }
 html[data-view="mobile"] #tab-keys #keys .key-value {
-  height: 27px;
-  font-size: 11px;
-  padding: 0 28px 0 8px;
+  height: 28px;
+  font-size: 11.5px;
+  padding: 0 30px 0 8px;
+  background: var(--surface);
+  border-radius: 6px;
 }
 html[data-view="mobile"] #tab-keys #keys .key-tool {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
 }
 html[data-view="mobile"] #tab-keys #keys td:nth-child(3) {
   grid-column: 1;
   grid-row: 3;
+}
+html[data-view="mobile"] #tab-keys #keys td:nth-child(3) .pill {
+  max-width: 100%;
+  display: inline-block;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  background: var(--surface);
 }
 html[data-view="mobile"] #tab-keys #keys td:nth-child(5) {
   grid-column: 2;
   grid-row: 3;
   justify-self: end;
   font-size: 11px;
-  color: var(--text-2);
+  color: var(--text-3);
 }
 html[data-view="mobile"] #tab-keys #keys td:nth-child(5)::before {
   content: "请求 ";
-  color: var(--text-3);
   font-family: var(--font);
 }
 html[data-view="mobile"] #tab-keys #keys td:nth-child(6) { display: none; }
 html[data-view="mobile"] #tab-keys #keys td:nth-child(7) {
   grid-column: 1 / -1;
   grid-row: 4;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
-  padding-top: 4px;
-  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
   overflow: visible;
 }
 html[data-view="mobile"] #tab-keys #keys td:nth-child(7) .btn,
 html[data-view="mobile"] #tab-keys #keys td:nth-child(7) .key-more {
-  height: 25px;
-  padding: 0 7px;
+  width: 100%;
+  height: 26px;
+  padding: 0 4px;
   font-size: 11px;
 }
-html[data-view="mobile"] #tab-keys #keys .pill { font-size: 10px; padding: 1px 5px; }
+html[data-view="mobile"] #tab-keys #keys .pill { font-size: 10px; padding: 1px 6px; }
+html[data-view="mobile"] #tab-keys .record-pagination {
+  padding: 8px 10px;
+  font-size: 11px;
+}
 
-/* Mobile · Models Page (All 4 Sub-Tabs Compact & Zero Horizontal Scroll) */
+/* Mobile · Models Page (All 4 Sub-Tabs Clean Modern Mobile Cards & Fixed Tables — Zero Collision / Zero Scroll) */
 html[data-view="mobile"] #tab-models .agy-subtab-bar {
   padding: 7px 10px;
   margin-bottom: 10px;
 }
 html[data-view="mobile"] #tab-models .agy-subtab-bar .agy-seg-mob {
   width: 100%;
+  height: 32px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+html[data-view="mobile"] #tab-models .unified-panel:not(.default-models-panel) {
+  padding: 0;
+}
+html[data-view="mobile"] #tab-models .unified-panel:not(.default-models-panel) > .card-head {
+  margin: 0;
+  padding: 10px 10px 8px;
+  gap: 6px;
+  border-bottom: 0;
+}
+html[data-view="mobile"] #tab-models .unified-panel:not(.default-models-panel) > .card-head h2 {
+  display: none;
+}
+html[data-view="mobile"] #tab-models .unified-panel:not(.default-models-panel) > .card-head .card-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 7px;
+}
+html[data-view="mobile"] #tab-models .unified-panel:not(.default-models-panel) > .card-head .card-actions .btn {
+  width: 100%;
+  justify-content: center;
   height: 30px;
   font-size: 12px;
+}
+html[data-view="mobile"] #tab-models .default-models-panel > .card-head {
+  padding: 9px 10px;
+  align-items: center;
 }
 html[data-view="mobile"] #tab-models .card-head {
   padding: 9px 10px;
   gap: 6px;
 }
-html[data-view="mobile"] #tab-models .card-head h2 { font-size: 13.5px; }
+html[data-view="mobile"] #tab-models .card-head h2 { font-size: 13px; }
 html[data-view="mobile"] #tab-models .card-head .btn {
-  height: 27px;
-  padding: 0 8px;
-  font-size: 11px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  border-radius: 7px;
 }
-html[data-view="mobile"] #tab-models .unified-toolbar,
+html[data-view="mobile"] #tab-models .unified-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 7px 10px;
+  padding: 0 10px 9px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+}
+html[data-view="mobile"] #tab-models .unified-toolbar input[type="search"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 32px;
+  font-size: 12px;
+}
+html[data-view="mobile"] #tab-models .unified-toolbar > .hint {
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+html[data-view="mobile"] #tab-models .unified-toolbar > .check {
+  justify-self: end;
+  font-size: 11.5px;
+  color: var(--text-2);
+  gap: 6px;
+  align-items: center;
+}
+html[data-view="mobile"] #tab-models .unified-toolbar input[type="checkbox"] {
+  width: 34px;
+  height: 20px;
+  min-height: 20px;
+  margin-top: 0;
+  flex: none;
+}
 html[data-view="mobile"] #tab-models .model-catalog-filters {
   padding: 7px 10px;
   gap: 6px;
   font-size: 11.5px;
 }
-html[data-view="mobile"] #tab-models .unified-toolbar input,
-html[data-view="mobile"] #tab-models .model-catalog-filters input,
+html[data-view="mobile"] #tab-models .model-catalog-filters input[type="search"],
 html[data-view="mobile"] #tab-models .model-catalog-filters select {
-  height: 28px;
+  height: 30px;
   font-size: 11.5px;
 }
-html[data-view="mobile"] #tab-models .table-wrap { overflow-x: hidden; }
+html[data-view="mobile"] #tab-models .table-wrap { overflow-x: hidden; margin: 0; }
 html[data-view="mobile"] #tab-models .unified-help { display: none; }
 
-/* 1) 统一模型：强制紧凑双行卡，零横滑（兼容桌面模式缩放） */
+/* 1) 统一模型：现代紧凑双行项（名称+复制+启用在一行，来源+水平编辑/删除按钮在第二行，彻底消除碰撞） */
 html[data-view="mobile"] #tab-models .unified-panel .admin-record-table,
 html[data-view="mobile"] #tab-models .unified-panel tbody {
   display: block;
@@ -1628,11 +1837,12 @@ html[data-view="mobile"] #tab-models .unified-panel thead { display: none; }
 html[data-view="mobile"] #tab-models .unified-panel tbody tr {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px 6px;
-  padding: 8px 10px;
+  gap: 5px 8px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--line);
   align-items: center;
 }
+html[data-view="mobile"] #tab-models .unified-panel tbody tr:last-child { border-bottom: 0; }
 html[data-view="mobile"] #tab-models .unified-panel tbody td {
   display: block;
   min-width: 0;
@@ -1645,8 +1855,22 @@ html[data-view="mobile"] #tab-models .unified-panel tbody td {
 html[data-view="mobile"] #tab-models .unified-panel tbody td:nth-child(1) {
   grid-column: 1;
   grid-row: 1;
-  font-size: 12px;
+  display: block;
+  position: relative;
+  padding-right: 26px;
+  font-family: var(--font);
+  font-size: 12.5px;
   font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-view="mobile"] #tab-models .unified-panel tbody td:nth-child(1) .row-icon-only {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
 }
 html[data-view="mobile"] #tab-models .unified-panel tbody td:nth-child(3) {
   grid-column: 2;
@@ -1657,22 +1881,23 @@ html[data-view="mobile"] #tab-models .unified-panel tbody td:nth-child(2) {
   grid-column: 1;
   grid-row: 2;
   font-size: 11px;
-  color: var(--text-2);
+  color: var(--text-3);
 }
 html[data-view="mobile"] #tab-models .unified-panel tbody td:nth-child(4) {
   grid-column: 2;
   grid-row: 2;
   justify-self: end;
-  display: flex;
-  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   overflow: visible;
 }
-html[data-view="mobile"] #tab-models .unified-panel .source-toggle { font-size: 11px; padding: 1px 0; }
-html[data-view="mobile"] #tab-models .unified-panel .badge { font-size: 10px; padding: 1px 5px; }
+html[data-view="mobile"] #tab-models .unified-panel .source-toggle { font-size: 11px; padding: 2px 0; color: var(--text-2); }
+html[data-view="mobile"] #tab-models .unified-panel .badge { font-size: 10px; padding: 1px 6px; }
 html[data-view="mobile"] #tab-models .unified-panel td:nth-child(4) .btn {
-  height: 23px;
-  padding: 0 6px;
-  font-size: 10.5px;
+  height: 24px;
+  padding: 0 7px;
+  font-size: 11px;
 }
 
 /* 2) 平台原始型号 / Token 价格表 / 兼容与压缩策略：固定列宽零横滑 + 小字号 */

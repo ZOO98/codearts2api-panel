@@ -66,8 +66,11 @@ export function syncViewMode(): ViewMode {
     const z = Math.min(2.65, Math.max(1.35, Math.round((rawW / targetW) * 1000) / 1000));
     el.style.zoom = String(z);
     el.dataset.desktopSite = '1';
+    const rawH = window.innerHeight || el.clientHeight || 0;
+    if (rawH > 0) el.style.setProperty('--agy-vh', `${Math.round(rawH / z)}px`);
   } else {
     el.style.zoom = '';
+    el.style.removeProperty('--agy-vh');
     delete el.dataset.desktopSite;
   }
   viewMode.value = next;
