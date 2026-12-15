@@ -1978,3 +1978,69 @@ html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="request
 html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="requests"] table th:nth-child(1) { width: 28%; }
 html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="requests"] table th:nth-child(2) { width: 52%; }
 html[data-view="mobile"][data-mob-density="lite"] #tab-logs [data-panel="requests"] table th:nth-child(4) { width: 20%; }
+
+/* Batch Claim Job Live Progress Strip (v0.5.15 AGY-styled cobalt progress bar) */
+.agy-claim-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--accent-line);
+}
+.agy-claim-strip[hidden] {
+  display: none;
+}
+.agy-claim-progress {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.agy-claim-progress[hidden] {
+  display: none;
+}
+.agy-claim-bar {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1;
+  min-width: 80px;
+  height: 5px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: rgba(37, 99, 235, 0.16);
+}
+.agy-claim-bar[hidden] {
+  display: none;
+}
+.agy-claim-bar::-webkit-progress-bar {
+  background: rgba(37, 99, 235, 0.16);
+  border-radius: 3px;
+}
+.agy-claim-bar::-webkit-progress-value {
+  background: #2563eb;
+  border-radius: 3px;
+  transition: width 0.25s ease;
+}
+.agy-claim-bar::-moz-progress-bar {
+  background: #2563eb;
+  border-radius: 3px;
+}
+html[data-view="mobile"] .agy-claim-strip {
+  padding: 6px 10px;
+  gap: 8px;
+}
+html[data-view="mobile"] .agy-claim-progress {
+  font-size: 11px;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .accounts-workspace > .card-head .card-actions {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+html[data-view="mobile"][data-mob-density="lite"] #tab-accounts .accounts-workspace > .card-head .card-actions .btn {
+  padding: 0 8px;
+  font-size: 11.5px;
+}

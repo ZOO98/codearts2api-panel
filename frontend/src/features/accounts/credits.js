@@ -13,6 +13,15 @@ const generations = new Map();
 const jobs = new Map();
 const snapshots = new Set();
 const claiming = new Map();
+let recovering;
+// The initial job read and the page snapshot run in parallel. Only defer the
+// ordinary recheck, before taking a slot, while a receipt may supersede it.
+export function recoverClaimStatus(ids, pending) {
+    recovering = { ids: new Set(ids), pending };
+    pending.finally(() => {
+        if (recovering?.pending === pending) recovering = undefined;
+    });
+}
 let growthTasks;
 const ttl = 60_000;
 const transientErrorThreshold = 3;
@@ -108,6 +117,7 @@ function schedule(id, force, snapshot) {
                     if (!job.force && !row.stale) return true;
                 }
             }
+            if (!job.force && recovering?.ids.has(id)) await recovering.pending;
             if (!current()) return;
             return await withSlot(job.controller.signal, async () => {
                 // A manual refresh may join an ordinary read already on the wire.
@@ -138,7 +148,7 @@ function schedule(id, force, snapshot) {
             const failCount = (old?.failCount || 0) + 1;
             const surface = isDefinitiveCreditError(error?.message) || failCount >= transientErrorThreshold;
             balances.set(id, old?.ok
-                ? {...old, loadedAt, failCount, refreshError: surface ? {message: error.message, at: loadedAt} : null}
+                ? {...old, stale: false, loadedAt, failCount, refreshError: surface ? {message: error.message, at: loadedAt} : null}
                 : {ok: false, error: error.message, failCount, transient: !surface, loadedAt});
             renderAccountCredit(id);
             return error;
@@ -252,8 +262,9 @@ export function creditCell(a) {
         hint.title = state.refreshError.message;
         c.appendChild(hint);
     } else if (state?.stale) {
-        const minutes = Math.max(1, Math.floor((Date.now() - state.observed) / ttl));
-        const label = tr('缓存于 {minutes} 分钟前').replace('{minutes}', String(minutes));
+        const minutes = Math.floor((Date.now() - state.observed) / ttl);
+        const label = minutes < 1 ? tr('刚刚缓存，正在复核')
+            : tr('缓存于 {minutes} 分钟前').replace('{minutes}', String(minutes));
         c.appendChild(mk('span', 'sub quota-updated', label));
     }
     return c;
@@ -279,7 +290,7 @@ function appendCredit(c, a) {
         return;
     }
     var info = st.credit || {};
-    if (appendQuota(c, info, Date.now() / 1000, a.provider, !st.stale && !st.refreshError)) return;
+    if (appendQuota(c, info, Date.now() / 1000, a.provider, !st.stale && !st.refreshError && !st.failCount)) return;
     if (!info.available) {
         var accessDenied = a.status === "error" && String(a.last_err || "").indexOf("TM.00001005") >= 0;
         var none = mk("span", "muted", accessDenied ? tr("需开通码道权限") : (info.is_token_package ? tr("Token 套餐") : tr("额度未返回")));
@@ -317,6 +328,7 @@ export function mountCredits() {
         balances.clear();
         generations.clear();
         claiming.clear();
+        recovering = undefined;
         growthTasks.dispose();
     });
     growthTasks = createGrowth({ api, mk, btn, pill, onBalance(id, balance) {
