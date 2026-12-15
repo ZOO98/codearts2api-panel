@@ -22,7 +22,6 @@ import CredentialImport from './providers/CredentialImport.vue';
           <div v-once class="card-head">
             <div v-once>
               <h2>{{tr('账号管理 ')}}<span class="heading-count" id="accountCount">{{tr('0 个账号')}}</span></h2>
-              <span id="claimProgress" class="card-sub" role="status" hidden></span>
             </div>
             <div v-once class="card-actions">
               <button class="btn primary" id="addAccount">{{tr('＋ 添加账号')}}</button>
@@ -80,10 +79,9 @@ import CredentialImport from './providers/CredentialImport.vue';
                 <select id="welfareAccount" :aria-label="tr('选择要查看活动福利的账号')"></select>
               </label>
               <button class="btn" id="loadWelfare">{{tr('刷新列表')}}</button>
-              <button class="btn primary" hidden id="verifyWelfare">{{tr('验证领取')}}</button>
-              <button class="btn" id="claimWelfareNow" disabled>{{tr('领取可领奖励')}}</button>
+              <button class="btn" id="claimWelfareNow">{{tr('领取可领奖励')}}</button>
               <button class="btn" id="genInvite">{{tr('生成邀请链接')}}</button>
-              <span class="hint m-0" id="welfareHint">{{tr('点击「刷新列表」查看可用账号和奖励。')}}</span>
+              <span class="hint m-0" id="welfareHint"></span>
             </div>
           </div>
           <div v-once class="table-wrap">
@@ -92,7 +90,7 @@ import CredentialImport from './providers/CredentialImport.vue';
               <tbody id="welfare"></tbody>
             </table>
           </div>
-          <p class="hint">{{tr('仅部分每日奖励支持自动领取。邀请和学生认证需要先完成对应操作。')}}</p>
+          <p class="hint">{{tr(' 只有')}}<b>{{tr('靠时间推进')}}</b>{{tr('的活动（如「每日签到领 1000 积分」）可以自动领取； ')}}<b>{{tr('邀请')}}</b>{{tr('与')}}<b>{{tr('学生认证')}}</b>{{tr('类必须由真实事件触发，服务端会直接拒绝直接领取。 ')}}</p>
           <div v-once class="card hidden mt-12 subpanel" id="invitePanel">
             <div v-once class="card-head">
               <div v-once>
@@ -115,7 +113,6 @@ import CredentialImport from './providers/CredentialImport.vue';
           </div>
           <div class="account-tools-section"><p>{{tr('工具')}}</p>
             <button id="checkinAll" class="account-tools-item"><span class="account-tool-icon blue"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 7a8 8 0 0 1 13-2l2 3M4 16l2 3a8 8 0 0 0 13-2"/></svg></span>{{tr('全部探活')}}</button>
-            <button id="verifyRaccoonQueue" class="account-tools-item"><span class="account-tool-icon green"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7v5q0 6 9 10 9-4 9-10V7zM8 12l3 3 5-6"/></svg></span>{{tr('依次验证小浣熊待领账号')}}</button>
             <button id="claimAll" class="account-tools-item"><span class="account-tool-icon orange"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C3 8 5 0 9 3l3 5c9 0 7-8 3-5z"/></svg></span>{{tr('领取活动福利')}}</button>
           </div>
           <div class="account-tools-section"><p>{{tr('列显示')}}</p><div id="accountColumnOptions"></div></div>

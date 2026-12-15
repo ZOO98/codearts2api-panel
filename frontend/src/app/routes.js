@@ -14,7 +14,6 @@ import { loadPricing } from '../features/models/pricing';
 import { loadModelPolicies } from '../features/models/policies';
 import { loadSettings } from '../features/settings/controller';
 import { ensureCredits, cancelCreditReads } from '../features/accounts/credits';
-import { watchClaims } from '../features/jobs/welfare';
 import { listen } from '../shared/lifecycle';
 import { loadHealth } from './shell';
 import { api } from '../api/client';
@@ -44,10 +43,7 @@ export function activateTab(name, updateHash, warm) {
     closeAccountMenu(false);
     if (!routesState.TAB_IDS[name])
         return;
-    if (name !== "accounts") {
-        watchClaims(false);
-        cancelCreditReads();
-    }
+    if (name !== "accounts") cancelCreditReads();
     if (name !== "keys" && serverState.data) {
         keyFilters.query = "";
         renderKeys(serverState.data);
@@ -88,10 +84,8 @@ export function activateTab(name, updateHash, warm) {
         loadPricing();
         loadModelPolicies();
     }
-    if (name === "accounts") {
-        if (serverState.data) watchClaims(true);
+    if (name === "accounts")
         ensureCredits();
-    }
     if (name === "prompts") window.dispatchEvent(new Event("prompts-refresh"));
     if (name === "settings") {
         loadSettings();

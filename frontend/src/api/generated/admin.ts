@@ -38,22 +38,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get__auth_callback"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/admin/api/provider-login": {
         parameters: {
             query?: never;
@@ -456,15 +440,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/claim-window": {
+    "/admin/claim-verify": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description Trusted popup for a single verification queue. */
-        get: operations["get__admin_claim_window"];
+        get: operations["get__admin_claim_verify"];
         put?: never;
         post?: never;
         delete?: never;
@@ -473,7 +456,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/admin/api/claim/verify": {
+    "/admin/api/claim/interactive/prepare": {
         parameters: {
             query?: never;
             header?: never;
@@ -482,24 +465,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Prepare a single Raccoon challenge, or submit the user verification once. No automatic replay. */
-        post: operations["post__admin_api_claim_verify"];
+        post: operations["post__admin_api_claim_interactive_prepare"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/admin/api/claim/job": {
+    "/admin/api/claim/interactive/submit": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["get__admin_api_claim_job"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["post__admin_api_claim_interactive_submit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1561,24 +1543,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        ClaimResult: {
-            /** @description 未确认领取时的后续操作，例如 verification_required、reauth_required、unavailable */
-            state?: string;
-            id: string;
-            name: string;
-            ok: boolean;
-            provider: string;
-            message: string;
-        };
-        ClaimJob: {
-            job_id: string;
-            /** @enum {string} */
-            status: "running" | "completed" | "canceled";
-            done: number;
-            total: number;
-            succeeded: number;
-            results: components["schemas"]["ClaimResult"][];
-        };
         AccountModelSnapshot: {
             list: {
                 account_id: string;
@@ -1673,6 +1637,7 @@ export interface components {
             permanent?: boolean;
             claimed_today?: boolean;
             daily_claim_supported?: boolean;
+            interactive_claim_supported?: boolean;
             growth_tasks_supported?: boolean;
             expires_at?: number;
             expires_in?: number;
@@ -2707,33 +2672,6 @@ export interface operations {
             };
         };
     };
-    get__auth_callback: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Local Raccoon return page only. Submission requires a same-origin administrator POST. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/html": string;
-                };
-            };
-            /** @description Unavailable outside a direct IPv4 loopback connection. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     post__admin_api_provider_login: {
         parameters: {
             query?: never;
@@ -2744,13 +2682,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description start, callback (stage only), check, complete or cancel */
-                    action?: string;
-                    /** @description Request local Raccoon return on start. The server determines the exact address. */
-                    loopback?: boolean;
-                    /** @description Manual input on check or exact return URL on callback. */
-                    input?: string;
-                } & {
                     [key: string]: unknown;
                 };
             };
@@ -2763,8 +2694,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @description Non-authorizing channel identifier for local Raccoon start and callback. */
-                        notification?: string;
                         /** @description Optional TeleAgent local helper task binding. Not a public callback credential or an account save authorization. */
                         helper_challenge?: string;
                         /** @description Optional provider-issued PNG data URL for QR login; expires_at is the QR deadline. */
@@ -3809,7 +3738,7 @@ export interface operations {
             query?: {
                 /** @description Any non-empty value forces an upstream read. */
                 fresh?: string;
-                /** @description Read-only. Before the first observation in this process, a valid saved observation may be returned as stale with its original observed_at. No upstream call or credential renewal. Exclusive with non-empty fresh. */
+                /** @description Read the last in-memory observation only. Exclusive with non-empty fresh. */
                 snapshot?: "1";
                 /** @description Optional explicit account IDs; repeated id parameters query only these accounts (maximum 100). Omission retains the legacy all-account query. */
                 id?: string[];
@@ -3836,7 +3765,6 @@ export interface operations {
                             credit?: components["schemas"]["AccountQuota"];
                             /** Format: date-time */
                             observed_at?: string;
-                            /** @description True for an observation older than 60 seconds or restored after restart and not yet rechecked. Display the value while requesting an ordinary refresh. */
                             stale?: boolean;
                             missing?: boolean;
                         }[];
@@ -3956,36 +3884,23 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": {
-                    id?: string;
+                    [key: string]: unknown;
                 };
             };
         };
         responses: {
-            /** @description Explicit account: synchronous result. */
+            /** @description Existing successful response. Business results may still be pending, unknown, or failed. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        ok: boolean;
-                        date: string;
-                        total: number;
-                        succeeded: number;
-                        results: components["schemas"]["ClaimResult"][];
+                        [key: string]: unknown;
                     };
-                };
-            };
-            /** @description No account ID: started or joined the running manual batch. */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ClaimJob"];
                 };
             };
             /** @description Existing HTTP/API error. */
@@ -3999,7 +3914,7 @@ export interface operations {
             };
         };
     };
-    get__admin_claim_window: {
+    get__admin_claim_verify: {
         parameters: {
             query?: never;
             header?: never;
@@ -4008,7 +3923,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Local relay page with a separate sandboxed challenge. */
+            /** @description HTML verification popup page for interactive daily rewards */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4019,52 +3934,7 @@ export interface operations {
             };
         };
     };
-    post__admin_api_claim_verify: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    id: string;
-                    /** @enum {string} */
-                    action: "prepare" | "submit";
-                    /** @description Required for submit only */
-                    session_id?: string;
-                    /** @description Required for submit only */
-                    proof?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Check state before counting a claim. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        id: string;
-                        /** @enum {string} */
-                        state: "ready" | "claimed" | "already_claimed" | "unavailable" | "expired" | "verification_failed" | "reauth_required" | "failed" | "save_failed";
-                        session_id?: string;
-                        message?: string;
-                    };
-                };
-            };
-            /** @description Invalid verification request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    get__admin_api_claim_job: {
+    post__admin_api_claim_interactive_prepare: {
         parameters: {
             query?: never;
             header?: never;
@@ -4073,24 +3943,37 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Current or most recent manual batch; {job:null} before the first batch. */
+            /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClaimJob"] | {
-                        job: null;
+                    "application/json": {
+                        [key: string]: unknown;
                     };
                 };
             };
-            /** @description Existing HTTP/API error. */
-            default: {
+        };
+    };
+    post__admin_api_claim_interactive_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Error"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
