@@ -29,10 +29,7 @@ func (s *Server) handleProviderWelfare(w http.ResponseWriter, r *http.Request, a
 	if result.State == "claimable" {
 		count = 1
 	}
-	item := map[string]any{"campaign_id": 0, "title": "每日签到", "type": "daily_checkin", "status": result.State, "claimable": result.State == "claimable", "auto_claimable": !result.InteractiveRequired && (result.State == "claimable" || result.State == "unknown"), "benefit_unit": "积分", "description": result.Message}
-	if result.InteractiveRequired {
-		item["interactive_required"] = true
-	}
+	item := map[string]any{"campaign_id": 0, "title": "每日签到", "type": "daily_checkin", "status": result.State, "claimable": result.State == "claimable", "auto_claimable": result.State == "claimable" || result.State == "unknown", "benefit_unit": "积分", "description": result.Message}
 	if result.Credits != nil {
 		item["benefit_amount"] = *result.Credits
 	}
@@ -49,9 +46,5 @@ func (s *Server) handleProviderWelfare(w http.ResponseWriter, r *http.Request, a
 	for _, notice := range result.Notices {
 		campaigns = append(campaigns, map[string]any{"title": notice.Title, "type": "activity_notice", "status": "ENTRY", "claimable": false, "auto_claimable": false, "description": notice.Description, "trigger_event": notice.Description})
 	}
-	resp := map[string]any{"ok": true, "id": a.ID, "account": a.DisplayName(), "provider": a.ProviderID(), "accounts": s.welfareAccountOptions(), "campaigns": campaigns, "claimable_count": count, "message": result.Message, "daily_status": result.State, "next_claim_at": a.NextClaimAt}
-	if result.InteractiveRequired {
-		resp["interactive_required"] = true
-	}
-	writeJSON(w, 200, resp)
+	writeJSON(w, 200, map[string]any{"ok": true, "id": a.ID, "account": a.DisplayName(), "provider": a.ProviderID(), "accounts": s.welfareAccountOptions(), "campaigns": campaigns, "claimable_count": count, "message": result.Message, "daily_status": result.State, "next_claim_at": a.NextClaimAt})
 }

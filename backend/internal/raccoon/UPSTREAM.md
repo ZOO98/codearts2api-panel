@@ -38,3 +38,21 @@ The full MIT license texts and copyright notices for both `rsfree/xhx2api` and `
 - Error messages returned to clients use fixed text plus business code only; raw upstream response bodies are never concatenated into client-facing errors, and content moderation is not inferred from free-text substrings.
 - Desktop header emulation and trusted device bind/heartbeat behavior and account risks are documented in [docs/RACCOON.md](../../../docs/RACCOON.md).
 - No proprietary client binaries or third-party private secrets are bundled.
+
+## Desktop loopback return (2026-12-14)
+
+The public [authorization page](https://xiaohuanxiong.com/authorize) recognizes
+`desktop_callback=loopback` and a `redirect` of
+`http://127.0.0.1:<port>/auth/callback` for a 64-character lowercase hex state.
+This is observed web behavior. The original desktop and manual callback paths remain available.
+No client code was copied. Local browser verification used a simulated provider.
+
+## Daily verification (2026-12-14)
+
+Adapted the `daily_point_claim` status and point parsing, next Beijing 00:10 window, and heartbeat-aware test fixture from [ZOO98's PR #24](https://github.com/aiprofesserzhaofeng8-jpg/codearts2api-panel/pull/24), commit `85796d2`. The adapter reads `GET /api/web/office/v3/setting_info`. Only a reported `claimed` status confirms the new flow. Unknown points stay unknown. A missing field in a successful response selects the existing legacy flow.
+
+## Interactive daily claim (2026-12-14)
+
+Adapted the prepare and submit protocol, public scene configuration and business codes from ZOO98's PR #24 at `85796d2`. See [Alibaba Cloud CAPTCHA V2 integration](https://help.aliyun.com/zh/captcha/web-and-h5-client-v2-architecture-access). No SDK is bundled.
+
+The adapter calls `POST /api/web/points/v2/daily-claim/prepare` and `POST /api/web/points/v2/daily-claim` only for explicit interactive operations. No binding or onboarding request is added. Success requires an explicit claimed result or the already-claimed response. The panel keeps the ticket server-side, isolates the widget in an opaque sandbox and never automatically replays submissions. The official app remains an alternative.

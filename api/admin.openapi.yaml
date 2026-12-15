@@ -157,6 +157,19 @@
         ]
       }
     },
+    "/auth/callback": {
+      "get": {
+        "operationId": "get__auth_callback",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Local Raccoon return page only. Submission requires a same-origin administrator POST.",
+            "content": { "text/html": { "schema": { "type": "string" } } }
+          },
+          "404": { "description": "Unavailable outside a direct IPv4 loopback connection." }
+        }
+      }
+    },
     "/admin/api/provider-login": {
       "post": {
         "operationId": "post__admin_api_provider_login",
@@ -168,6 +181,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "notification": {
+                      "type": "string",
+                      "description": "Non-authorizing channel identifier for local Raccoon start and callback."
+                    },
                     "helper_challenge": {
                       "type": "string",
                       "description": "Optional TeleAgent local helper task binding. Not a public callback credential or an account save authorization."
@@ -199,7 +216,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {},
+                "properties": {
+                  "action": { "type": "string", "description": "start, callback (stage only), check, complete or cancel" },
+                  "loopback": { "type": "boolean", "description": "Request local Raccoon return on start. The server determines the exact address." },
+                  "input": { "type": "string", "description": "Manual input on check or exact return URL on callback." }
+                },
                 "additionalProperties": true
               }
             }
@@ -1672,7 +1693,8 @@
                             "format": "date-time"
                           },
                           "stale": {
-                            "type": "boolean"
+                            "type": "boolean",
+                            "description": "True for an observation older than 60 seconds or restored after restart and not yet rechecked. Display the value while requesting an ordinary refresh."
                           },
                           "missing": {
                             "type": "boolean"
@@ -1722,7 +1744,7 @@
                 "1"
               ]
             },
-            "description": "Read the last in-memory observation only. Exclusive with non-empty fresh."
+            "description": "Read-only. Before the first observation in this process, a valid saved observation may be returned as stale with its original observed_at. No upstream call or credential renewal. Exclusive with non-empty fresh."
           },
           {
             "in": "query",
@@ -1914,13 +1936,50 @@
         "operationId": "post__admin_api_claim",
         "responses": {
           "200": {
-            "description": "Existing successful response. Business results may still be pending, unknown, or failed.",
+            "description": "Explicit account: synchronous result.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {},
-                  "additionalProperties": true
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "date": {
+                      "type": "string"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "succeeded": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ClaimResult"
+                      }
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "date",
+                    "total",
+                    "succeeded",
+                    "results"
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "No account ID: started or joined the running manual batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimJob"
                 }
               }
             }
@@ -1937,13 +1996,181 @@
           }
         },
         "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminCookie": []
+          },
+          {
+            "localPanelSession": []
+          }
+        ]
+      }
+    },
+    "/admin/claim-window": {
+      "get": {
+        "operationId": "get__admin_claim_window",
+        "description": "Trusted popup for a single verification queue.",
+        "security": [
+          {
+            "adminCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Local relay page with a separate sandboxed challenge.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/api/claim/verify": {
+      "post": {
+        "operationId": "post__admin_api_claim_verify",
+        "security": [
+          {
+            "adminCookie": []
+          }
+        ],
+        "description": "Prepare a single Raccoon challenge, or submit the user verification once. No automatic replay.",
+        "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {},
-                "additionalProperties": true
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "action"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "prepare",
+                      "submit"
+                    ]
+                  },
+                  "session_id": {
+                    "type": "string",
+                    "description": "Required for submit only"
+                  },
+                  "proof": {
+                    "type": "string",
+                    "maxLength": 32768,
+                    "writeOnly": true,
+                    "description": "Required for submit only"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check state before counting a claim.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "state"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "ready",
+                        "claimed",
+                        "already_claimed",
+                        "unavailable",
+                        "expired",
+                        "verification_failed",
+                        "reauth_required",
+                        "failed",
+                        "save_failed"
+                      ]
+                    },
+                    "session_id": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid verification request"
+          }
+        }
+      }
+    },
+    "/admin/api/claim/job": {
+      "get": {
+        "operationId": "get__admin_api_claim_job",
+        "responses": {
+          "200": {
+            "description": "Current or most recent manual batch; {job:null} before the first batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ClaimJob"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "job": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "job"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Existing HTTP/API error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -6341,6 +6568,79 @@
   },
   "components": {
     "schemas": {
+      "ClaimResult": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "description": "未确认领取时的后续操作，例如 verification_required、reauth_required、unavailable"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ok",
+          "provider",
+          "message"
+        ]
+      },
+      "ClaimJob": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "canceled"
+            ]
+          },
+          "done": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "succeeded": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimResult"
+            }
+          }
+        },
+        "required": [
+          "job_id",
+          "status",
+          "done",
+          "total",
+          "succeeded",
+          "results"
+        ]
+      },
       "AccountModelSnapshot": {
         "type": "object",
         "required": [

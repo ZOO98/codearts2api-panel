@@ -431,94 +431,53 @@ func TestCreditAndDailyRewards(t *testing.T) {
 	}
 }
 
-func TestDailyPointClaimAndInteractiveFlow(t *testing.T) {
-	jwt := makeTestJWT(map[string]any{"exp": float64(time.Now().Add(24 * time.Hour).Unix())})
-	rawCred := json.RawMessage(`{"access_token":"` + jwt + `"}`)
-
-	var status atomic.Value
-	status.Store("claimable")
-	var bareClaimAttempts atomic.Int32
-	var submitCalls atomic.Int32
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case OfficeV3Prefix + SettingInfoPath:
-			_, _ = io.WriteString(w, `{"code":0,"data":{"available_points":9600,"daily_point_claim":{"enabled":true,"status":"`+status.Load().(string)+`","points":300,"business_date_timestamp":1797091200000}}}`)
-		case AuthPrefix + UserInfoPath:
-			_, _ = io.WriteString(w, `{"code":0,"data":{"uid":"u1","trusted_device":{"bound":true,"needs_bind":false,"needs_relogin":false,"device_bind_state":"bound"}}}`)
-		case AuthPrefix + DeviceHBPath:
-			_, _ = io.WriteString(w, `{"code":0}`)
-		case DesktopGrantPath, MobileGrantPath:
-			_, _ = io.WriteString(w, `{"code":0,"data":{"granted":false}}`)
-		case PointsV2Prefix + DailyClaimPreparePath:
-			_, _ = io.WriteString(w, `{"code":0,"data":{"claim_token":"tok-123","business_date":"2026-12-13","points":300}}`)
-		case PointsV2Prefix + DailyClaimPath:
-			var body map[string]string
-			_ = json.NewDecoder(r.Body).Decode(&body)
-			if body["captcha_param"] == "" {
-				bareClaimAttempts.Add(1)
-				w.WriteHeader(400)
-				_, _ = io.WriteString(w, `{"code":1000201,"message":"captcha_invalid"}`)
-				return
+func TestDailyPointClaimReadOnly(t *testing.T) {
+	jwt := makeTestJWT(map[string]any{"exp": float64(time.Now().Add(time.Hour).Unix())})
+	raw := json.RawMessage(`{"access_token":"` + jwt + `"}`)
+	for _, tc := range []struct {
+		name, value, state string
+		status             int
+	}{
+		{"pending", `{"enabled":true,"status":"claimable","points":300}`, "verification_required", 200},
+		{"confirmed", `{"enabled":true,"status":"claimed","points":300}`, "already_claimed", 200},
+		{"disabled", `{"enabled":false,"status":"claimable"}`, "unavailable", 200},
+		{"unrecognized", `{"enabled":true,"status":"other"}`, "unavailable", 200},
+		{"malformed", "null", "unavailable", 200},
+		{"expired", "null", "reauth_required", 401},
+		{"server error", "null", "", 503},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				if r.Method != "GET" || r.URL.Path != OfficeV3Prefix+SettingInfoPath {
+					t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+				}
+				w.WriteHeader(tc.status)
+				_, _ = io.WriteString(w, `{"code":0,"data":{"daily_point_claim":`+tc.value+`}}`)
+			}))
+			defer srv.Close()
+			c := New()
+			c.Origin, c.HTTP = srv.URL, srv.Client()
+			for _, read := range []func(context.Context, json.RawMessage) (provider.RewardResult, error){c.DailyStatus, c.ClaimDaily} {
+				result, err := read(t.Context(), raw)
+				if result.State != tc.state || (err != nil) != (tc.state == "") {
+					t.Fatalf("%+v %v", result, err)
+				}
+				if err != nil {
+					continue
+				}
+				if result.Confirmed() {
+					if result.RetryAfter != 0 || result.Credits == nil || *result.Credits != 300 {
+						t.Fatal(result)
+					}
+				} else if result.RetryAfter != nextBeijingClaimWindow(time.Now()) || result.Credits != nil {
+					t.Fatal(result)
+				}
 			}
-			n := submitCalls.Add(1)
-			switch n {
-			case 1:
-				w.WriteHeader(400)
-				_, _ = io.WriteString(w, `{"code":1000201,"message":"raw upstream internal detail should not leak"}`)
-			case 2:
-				w.WriteHeader(400)
-				_, _ = io.WriteString(w, `{"code":1000999,"message":"secret upstream trace"}`)
-			default:
-				status.Store("claimed")
-				_, _ = io.WriteString(w, `{"code":0,"data":{"status":"claimed","granted_points":300,"available_points":9900,"expire_at":"2026-12-20T23:59:59+08:00"}}`)
+			if calls.Load() != 2 {
+				t.Fatal("unexpected additional attempts", calls.Load())
 			}
-		default:
-			w.WriteHeader(404)
-		}
-	}))
-	defer srv.Close()
-
-	c := New()
-	c.Origin = srv.URL
-	c.HTTP = srv.Client()
-
-	st, err := c.DailyStatus(context.Background(), rawCred)
-	if err != nil || st.State != "claimable" || !st.InteractiveRequired {
-		t.Fatalf("expected interactive claimable, got %+v err=%v", st, err)
-	}
-
-	cl, err := c.ClaimDaily(context.Background(), rawCred)
-	if err != nil || cl.State != "claimable" || !cl.InteractiveRequired || cl.NextClaimAt <= time.Now().Unix() {
-		t.Fatalf("expected graceful interactive backoff, got %+v err=%v", cl, err)
-	}
-	if bareClaimAttempts.Load() != 0 {
-		t.Fatalf("ClaimDaily unexpectedly called daily-claim without captcha")
-	}
-
-	sess, err := c.PrepareInteractiveClaim(context.Background(), rawCred)
-	if err != nil || sess.ClaimToken != "tok-123" || sess.Captcha.SceneID != AliyunCaptchaSceneID || sess.Captcha.Prefix != AliyunCaptchaPrefix {
-		t.Fatalf("unexpected prepare session: %+v err=%v", sess, err)
-	}
-
-	out1, err := c.SubmitInteractiveClaim(context.Background(), rawCred, sess.ClaimToken, "param-1")
-	if err != nil || !out1.NeedCaptchaRetry || out1.Code != 1000201 {
-		t.Fatalf("expected NeedCaptchaRetry on 1000201, got %+v err=%v", out1, err)
-	}
-
-	// Unknown upstream error code must not leak raw upstream message.
-	outErr, err := c.SubmitInteractiveClaim(context.Background(), rawCred, sess.ClaimToken, "param-err")
-	if err != nil || outErr.Code != 1000999 || strings.Contains(outErr.Message, "secret upstream trace") {
-		t.Fatalf("expected sanitized error without raw upstream text, got %+v err=%v", outErr, err)
-	}
-
-	out2, err := c.SubmitInteractiveClaim(context.Background(), rawCred, sess.ClaimToken, "param-2")
-	if err != nil || !out2.Claimed || out2.GrantedPoints != 300 || out2.AvailablePoints != 9900 {
-		t.Fatalf("expected claimed +300, got %+v err=%v", out2, err)
-	}
-
-	st2, err := c.DailyStatus(context.Background(), rawCred)
-	if err != nil || st2.State != "already_claimed" {
-		t.Fatalf("expected already_claimed, got %+v err=%v", st2, err)
+		})
 	}
 }

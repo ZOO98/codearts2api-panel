@@ -9,7 +9,7 @@ import { isAbortError } from '../../api/client';
 import { domState, fmtDur, fmtTime, toast } from '../../shared/dom';
 import { usageSVG } from '../usage/controller';
 import { cleanup, listen } from '../../shared/lifecycle';
-import { checkin, claim } from '../jobs/welfare';
+import { checkin, claim, startVerification, rewardMessage, syncRaccoonReward } from '../jobs/welfare';
 import { accountPlanName, creditCell, openGrowth, openGrowthAccounts, invalidateCredit, refreshAccountCredit, ensureCredits, cancelCreditReads, creditClaim } from './credits';
 import { api } from '../../api/client';
 import { refresh } from '../../shared/refresh';
@@ -21,23 +21,6 @@ const expandedAccounts = new Set();
 let visibleAccounts = [], bulkBusy = false, bulkPlan = null, mounted = false, lifetime = 0;
 let accountPage = 1, accountFilterSignature = '';
 const rewardQueries = new Map();
-function openInteractiveClaim(targetId) {
-    const all = (serverState.data?.accounts || []).filter(a => a.interactive_claim_supported && a.enabled && !a.claimed_today);
-    const ids = [];
-    if (targetId) ids.push(targetId);
-    all.forEach(a => { if (!ids.includes(a.id)) ids.push(a.id); });
-    if (!ids.length) {
-        toast(tr('当前没有待验证领取的账号'), 'ok');
-        return;
-    }
-    const url = '/admin/claim-verify?ids=' + encodeURIComponent(ids.join(','));
-    const popup = window.open(url, 'codearts-interactive-claim', 'width=480,height=640');
-    if (!popup) {
-        toast(tr('浏览器拦截了验证弹窗，请允许本站点弹窗后重试'), 'warn');
-        return;
-    }
-    popup.focus();
-}
 function refreshCredentialLabel(a) {
     if (a.non_expiring || a.permanent) return tr('无需续期');
     return a.has_refresh === true ? tr('有刷新凭据') : a.has_refresh === false ? tr('无刷新凭据') : tr('刷新凭据未知');
@@ -215,15 +198,11 @@ export function renderAccounts(d, {skipCredits = false} = {}) {
         const empty = emptyRow(10, tr("还没有上游账号"));
         empty.cells[0].append(" ", btn(tr("添加账号"), "xs", () => domState.$("#addAccount").click()));
         tb.appendChild(empty);
-        commitRows();
-        renderAccountCards([], accts.length);
-        return;
+        commitRows(); return;
     }
     if (!visible.length) {
         tb.appendChild(emptyRow(10, tr("没有符合条件的账号，请更换筛选条件。")));
-        commitRows();
-        renderAccountCards([], accts.length);
-        return;
+        commitRows(); return;
     }
     visible.forEach(function (a) {
         var statusCell = cell("");
@@ -261,20 +240,22 @@ export function renderAccounts(d, {skipCredits = false} = {}) {
         expCell.appendChild(mk('span', 'sub', refreshCredentialLabel(a)));
         var claimCell = cell("", "cell-stack");
         const queried = rewardQueries.get(a.id);
-        const rewardState = queried && Date.now() - queried.at < 300000 ? queried.state : null;
+        const rewardState = queried && Date.now() - queried.at < 300000 && (a.provider !== 'raccoon' || queried.at >= (a.last_claim_at || 0) * 1000) ? queried.state : null;
+        const manual = a.provider === 'raccoon' && !a.claimed_today &&
+            ['verification_required', 'reauth_required', 'unavailable'].includes(rewardState || a.last_claim_state);
         if (a.daily_claim_supported === false) {
             claimCell.appendChild(mk("span", "muted", "—"));
             claimCell.title = tr("未提供签到接口");
         }
-        else if (rewardState === 'claimed' || rewardState === 'already_claimed' || (!rewardState && a.claimed_today)) {
+        else if (rewardState === 'claimed' || rewardState === 'already_claimed' || ((!rewardState || a.provider === 'raccoon') && a.claimed_today)) {
             claimCell.appendChild(pill(tr("已领"), "ok"));
-        }
-        else if (a.interactive_claim_supported && !a.claimed_today && (rewardState === 'claimable' || a.last_claim_state === 'claimable')) {
-            claimCell.appendChild(pill(tr('待验证领取'), 'warn'));
         }
         else if (rewardState === 'claimable') claimCell.appendChild(pill(tr('可领取'), 'ok'));
         else {
-            claimCell.appendChild(pill(({ unavailable: tr("暂不可领"), unknown: tr("待确认"), failed: tr("领取失败") })[rewardState || a.last_claim_state] || tr("待查询"), "warn"));
+            claimCell.appendChild(pill(({ verification_required: tr('待验证'), reauth_required: tr('需重新授权'), unavailable: tr("暂不可领"), unknown: tr("待确认"), failed: tr("领取失败") })[rewardState || a.last_claim_state] || tr("待查询"), "warn"));
+        }
+        if (manual && a.enabled && (rewardState || a.last_claim_state) === 'verification_required') {
+            claimCell.appendChild(btn(tr('验证领取'), 'xs primary', () => startVerification([a.id])));
         }
         if (a.last_claim_msg)
             claimCell.title = a.last_claim_msg;
@@ -284,9 +265,13 @@ export function renderAccounts(d, {skipCredits = false} = {}) {
         var ops = cell("", "actions-cell"), actions = mk("div", "account-actions");
         actions.appendChild(accountIconButton(tr("并发设置"), "M12 3v18M3 12h18", () => openAccountConcurrency(a)));
         actions.appendChild(accountIconButton(tr("探活"), "m3 12 4 0 3-8 4 16 3-8h4", () => checkin(a.id)));
-        if (a.interactive_claim_supported && a.enabled && !a.claimed_today)
-            actions.appendChild(btn(tr("验证领取"), "xs", function () { openInteractiveClaim(a.id); }));
-        else if (rewardState === 'claimable' && a.daily_claim_supported !== false)
+        if (manual && a.enabled && a.daily_claim_supported !== false) {
+            actions.appendChild(btn(tr('刷新领取状态'), 'xs claim-status-action', async () => {
+                try { toast((await queryRewards(a)).message); }
+                catch (e) { if (!isAbortError(e)) toast(e.message, 'err'); }
+            }));
+        }
+        if (rewardState === 'claimable' && a.daily_claim_supported !== false)
             actions.appendChild(btn(a.provider && a.provider !== "codearts" ? tr("每日签到") : tr("领福利"), "xs", async function () { rewardQueries.delete(a.id); await claim(a.id); }));
         var more = [
             {label: tr('出站代理'), run: () => window.dispatchEvent(new CustomEvent('account-egress', {detail:a.id}))},
@@ -301,9 +286,7 @@ export function renderAccounts(d, {skipCredits = false} = {}) {
         if (a.api_protocol_options?.length) more.unshift({label: tr('API 协议'), run: () => openProtocolSettings(a)});
         if (a.daily_claim_supported !== false) {
             more.unshift({ label: tr('查询奖励'), run: () => queryRewards(a) });
-            more.push(a.interactive_claim_supported
-                ? { label: tr('验证领取每日积分'), run: () => openInteractiveClaim(a.id) }
-                : { label: tr('领取可领奖励'), run: async () => { rewardQueries.delete(a.id); await claim(a.id); } });
+            if (!manual) more.push({ label: tr('领取可领奖励'), run: async () => { rewardQueries.delete(a.id); await claim(a.id); } });
         }
         if (a.growth_tasks_supported)
             more.unshift({ label: tr("成长任务"), run: function () { return openGrowth(a); } });
@@ -356,7 +339,6 @@ export function renderAccounts(d, {skipCredits = false} = {}) {
         tb.appendChild(r);
     });
     commitRows();
-    renderAccountCards(visible, accts.length);
 }
 
 export function accountState(a) {
@@ -436,28 +418,7 @@ export function openModelHealth(a) {
 export function mountAccounts() {
 mountProtocolSettings();
 mounted = true; lifetime++;
-const claimChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('codearts2api-claim') : null;
-const handleInteractiveClaimDone = (data) => {
-    if (!mounted || !data || data.type !== 'interactive-claim-done' || !data.ok) return;
-    if (data.id) {
-        rewardQueries.delete(data.id);
-        invalidateCredit(data.id);
-    }
-    toast(data.message || tr('每日积分领取成功'), 'ok');
-    void refresh().then(() => loadCredits(true));
-};
-listen(window, 'message', (e) => {
-    if (e.origin !== window.location.origin) return;
-    handleInteractiveClaimDone(e.data);
-});
-if (claimChannel) {
-    claimChannel.onmessage = (e) => handleInteractiveClaimDone(e.data);
-}
-cleanup(() => {
-    mounted = false; lifetime++;
-    if (claimChannel) { try { claimChannel.close(); } catch {} }
-    visibleAccounts = []; selected.clear(); expandedAccounts.clear(); rewardQueries.clear(); bulkPlan = null; bulkBusy = false; accountPage = 1; accountFilterSignature = '';
-});
+cleanup(() => { mounted = false; lifetime++; visibleAccounts = []; selected.clear(); expandedAccounts.clear(); rewardQueries.clear(); bulkPlan = null; bulkBusy = false; accountPage = 1; accountFilterSignature = ''; });
 domState.$('#accountSort').value = preferences.sort;
 domState.$('#accountSort').dispatchEvent(new Event('input'));
 listen(domState.$('#accountSort'), 'change', e => { preferences.sort = e.target.value; saveTablePreferences(); if (serverState.data) renderAccounts(serverState.data); });
@@ -469,6 +430,15 @@ listen(domState.$('#accountPageSize'), 'change', e => {
 });
 on('#accountPrevPage', () => goToAccountPage(accountPage - 1));
 on('#accountNextPage', () => goToAccountPage(accountPage + 1));
+on('#verifyRaccoonQueue', () => {
+    const targets = (serverState.data?.accounts || []).filter(a => {
+        if (a.provider !== 'raccoon' || !a.enabled || a.claimed_today) return false;
+        const checked = rewardQueries.get(a.id);
+        const state = checked && checked.at >= (a.last_claim_at || 0) * 1000 ? checked.state : a.last_claim_state;
+        return state === 'verification_required';
+    });
+    startVerification(targets.map(a => a.id));
+});
 const toolsMenu = domState.$('#accountToolsMenu');
 listen(toolsMenu, 'beforetoggle', e => domState.$('#accountToolsToggle').setAttribute('aria-expanded', String(e.newState === 'open')));
 listen(toolsMenu, 'toggle', e => { if (e.newState === 'open') toolsMenu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); });
@@ -605,8 +575,10 @@ async function queryRewards(a) {
     if (r.id !== a.id || !Array.isArray(r.campaigns)) throw new Error(tr('查询结果未确认'));
     const state = r.daily_status || (r.claimable_count > 0 ? 'claimable' : 'unknown');
     rewardQueries.set(a.id, { state, at: Date.now() });
+    await syncRaccoonReward(r);
     if (serverState.data) renderAccounts(serverState.data);
-    return { state, message: r.message || tr('奖励查询完成') };
+    const message = r.provider === 'raccoon' ? rewardMessage(state, r.message) : r.message;
+    return { state, message: message || tr('奖励查询完成') };
 }
 
 function prepareBulk() {
@@ -646,7 +618,6 @@ async function executeBulk() {
                 const reward = await queryRewards(a);
                 if (action === 'rewards') return reward.message;
                 if (reward.state !== 'claimable') return tr('已跳过：当前未确认可领取') + ' · ' + reward.message;
-                if (a.interactive_claim_supported) return tr('需人机验证：请点击「验证领取」在弹窗中完成');
             }
             if (action === 'probe' || action === 'claim') {
                 credits?.begin([a.id]);
@@ -703,172 +674,4 @@ export function renderAccountCredit(id) {
     platform.querySelector('.account-platform-plan')?.remove();
     const plan = accountPlanName(account);
     if (plan) platform.appendChild(pill(plan, 'account-platform-plan'));
-    syncAccountCardCredit(account);
-}
-
-function decorateQuotaBarTier(container) {
-    const text = container.textContent || '';
-    const match = text.match(/\/\s*([\d,]+(?:\.\d+)?)/);
-    let total = match ? Number(match[1].replace(/,/g, '')) : 0;
-    if (!total) {
-        const nums = text.match(/[\d,]+(?:\.\d+)?/g);
-        if (nums && nums.length) total = Number(nums[0].replace(/,/g, ''));
-    }
-    const tierCls = total >= 5000 ? 'tier-purple' : total >= 2000 ? 'tier-blue' : 'tier-green';
-    container.querySelectorAll('.credit-bar').forEach(bar => {
-        bar.classList.remove('tier-green', 'tier-blue', 'tier-purple');
-        bar.classList.add(tierCls);
-        const prog = bar.querySelector('progress');
-        if (prog && prog.dataset.agyFlipped !== '1') {
-            const used = Number(prog.value || 0);
-            const max = Number(prog.max || 100) || 100;
-            prog.value = Math.max(0, Math.min(max, max - used));
-            prog.dataset.agyFlipped = '1';
-        }
-    });
-}
-
-function syncAccountCardCredit(a) {
-    const host = document.getElementById('accountCards');
-    if (!host) return;
-    const card = Array.from(host.children).find(el => el.dataset && el.dataset.accountId === a.id);
-    if (!card) return;
-    const quotaBox = card.querySelector('.agy-card-quota');
-    if (quotaBox) {
-        const updated = creditCell(a);
-        quotaBox.replaceChildren(...updated.childNodes);
-        decorateQuotaBarTier(quotaBox);
-    }
-    const planEl = card.querySelector('.agy-card-plan');
-    const plan = accountPlanName(a);
-    if (planEl) {
-        planEl.textContent = plan || '';
-        planEl.hidden = !plan;
-    }
-}
-
-async function setCardScheduleMode(a, targetMode, slider) {
-    const curMode = !a.enabled ? 'disabled' : (a.paused ? 'keepalive' : 'active');
-    if (curMode === targetMode) return;
-    slider.classList.add('busy');
-    slider.dataset.mode = targetMode;
-    try {
-        if (targetMode === 'active') {
-            if (!a.enabled) await accountOp('toggle', { id: a.id });
-            if (a.paused) await accountOp('resume', { id: a.id });
-        } else if (targetMode === 'keepalive') {
-            if (!a.enabled) await accountOp('toggle', { id: a.id });
-            if (!a.paused) await accountOp('pause', { id: a.id });
-        } else if (targetMode === 'disabled') {
-            if (a.enabled) await accountOp('toggle', { id: a.id });
-        }
-    } catch (e) {
-        slider.dataset.mode = curMode;
-        if (!isAbortError(e)) toast(tr('失败：') + e.message, 'err');
-    } finally {
-        slider.classList.remove('busy');
-    }
-}
-
-function renderAccountCards(visible, totalCount) {
-    const host = document.getElementById('accountCards');
-    if (!host) return;
-    const frag = document.createDocumentFragment();
-    if (!visible.length) {
-        const empty = mk('div', 'agy-acc-empty', totalCount ? tr('没有符合条件的账号，请更换筛选条件。') : tr('还没有上游账号'));
-        if (!totalCount) {
-            empty.append(' ', btn(tr('添加账号'), 'xs primary', () => domState.$('#addAccount')?.click()));
-        }
-        frag.appendChild(empty);
-        host.replaceChildren(frag);
-        return;
-    }
-    visible.forEach(a => {
-        const mode = !a.enabled ? 'disabled' : (a.paused ? 'keepalive' : 'active');
-        const state = accountState(a);
-        const stateLabels = { ready: tr('可用'), paused: tr('挂机中'), cooling: tr('冷却中'), busy: tr('并发满'), disabled: tr('已禁用'), unknown: tr('正常') };
-        const stateTone = state === 'ready' || state === 'unknown' ? 'ok' : (state === 'disabled' ? 'bad' : (state === 'paused' ? 'mute' : 'warn'));
-        const card = mk('article', 'agy-acc-card mode-' + mode);
-        card.dataset.accountId = a.id;
-        card.dataset.expanded = expandedAccounts.has(a.id) ? 'true' : 'false';
-
-        const head = mk('div', 'agy-card-head');
-        const title = mk('div', 'agy-card-title', a.name || tr('未命名账号'));
-        title.title = a.name || a.id;
-        const slider = mk('div', 'agy-sched-slider');
-        slider.setAttribute('role', 'radiogroup');
-        slider.setAttribute('aria-label', tr('调度状态'));
-        slider.dataset.mode = mode;
-        const thumb = mk('span', 'agy-sched-thumb');
-        thumb.setAttribute('aria-hidden', 'true');
-        slider.appendChild(thumb);
-        [['active', tr('启用')], ['keepalive', tr('挂机')], ['disabled', tr('禁用')]].forEach(([m, lbl]) => {
-            const b = mk('button', '', lbl);
-            b.type = 'button';
-            b.setAttribute('role', 'radio');
-            b.setAttribute('aria-checked', String(mode === m));
-            b.addEventListener('click', () => setCardScheduleMode(a, m, slider));
-            slider.appendChild(b);
-        });
-        head.append(title, slider);
-
-        const statusRow = mk('div', 'agy-card-status');
-        const provLabel = brandName(a.provider || 'codearts') + (a.scope ? ' · ' + (a.scope === 'global' ? tr('国际') : tr('国内')) : '');
-        statusRow.appendChild(mk('span', 'agy-tier-tag t-act', provLabel));
-        const plan = accountPlanName(a);
-        const planTag = mk('span', 'agy-tier-tag t-std agy-card-plan', plan || '');
-        planTag.hidden = !plan;
-        statusRow.appendChild(planTag);
-        const mark = mk('span', 'agy-acc-mark ' + stateTone);
-        mark.append(mk('i', ''), document.createTextNode(stateLabels[state] || tr('正常')));
-        statusRow.appendChild(mark);
-        const metaR = mk('span', 'agy-card-meta-r', a.last_used ? fmtTime(a.last_used) : tr('尚未使用'));
-        statusRow.appendChild(metaR);
-
-        const quotaWrap = mk('div', 'agy-card-quota');
-        const qCell = creditCell(a);
-        quotaWrap.replaceChildren(...qCell.childNodes);
-        decorateQuotaBarTier(quotaWrap);
-
-        const foot = mk('div', 'agy-card-foot');
-        const capStr = a.pool ? tr('并发 ') + a.pool.in_flight + '/' + a.pool.max_in_flight : sourceName(a.source);
-        foot.appendChild(mk('span', 'agy-card-foot-l', capStr));
-        const footR = mk('span', 'agy-card-foot-r');
-        if (a.interactive_claim_supported && a.enabled && !a.claimed_today) {
-            const cBtn = btn(tr('验证领取'), 'agy-link-btn', () => openInteractiveClaim(a.id));
-            footR.appendChild(cBtn);
-        }
-        const details = mk('div', 'agy-card-details');
-        details.hidden = !expandedAccounts.has(a.id);
-        const toggleBtn = btn(expandedAccounts.has(a.id) ? tr('收起') : tr('详情'), 'agy-link-btn', () => {
-            if (expandedAccounts.has(a.id)) expandedAccounts.delete(a.id); else expandedAccounts.add(a.id);
-            const open = expandedAccounts.has(a.id);
-            card.dataset.expanded = open ? 'true' : 'false';
-            details.hidden = !open;
-            toggleBtn.textContent = open ? tr('收起') : tr('详情');
-        });
-        footR.appendChild(toggleBtn);
-        foot.appendChild(footR);
-
-        const kv1 = mk('div', 'agy-det-kv');
-        kv1.append(mk('span', '', tr('凭据')), mk('span', 'mono', a.non_expiring ? tr('长期密钥') : a.permanent ? tr('永不过期') : a.expires_at ? (a.expires_in <= 0 ? tr('已过期') : fmtDur(a.expires_in)) : '—'));
-        details.appendChild(kv1);
-        if (a.last_err) {
-            const kvErr = mk('div', 'agy-det-kv');
-            kvErr.append(mk('span', '', tr('最近错误')), mk('span', 'err-text', a.last_err));
-            details.appendChild(kvErr);
-        }
-        const detActs = mk('div', 'agy-det-acts');
-        detActs.appendChild(btn(tr('探活'), 'xs ghost', () => checkin(a.id)));
-        detActs.appendChild(btn(tr('刷新额度'), 'xs ghost', () => refreshAccountCredit(a.id)));
-        detActs.appendChild(btn(tr('并发'), 'xs ghost', () => openAccountConcurrency(a)));
-        detActs.appendChild(btn(tr('代理'), 'xs ghost', () => window.dispatchEvent(new CustomEvent('account-egress', { detail: a.id }))));
-        if (a.growth_tasks_supported) detActs.appendChild(btn(tr('成长任务'), 'xs ghost', () => openGrowth(a)));
-        detActs.appendChild(btn(tr('删除'), 'xs ghost danger', () => showDeleteAccount(a)));
-        details.appendChild(detActs);
-
-        card.append(head, statusRow, quotaWrap, foot, details);
-        frag.appendChild(card);
-    });
-    host.replaceChildren(frag);
 }

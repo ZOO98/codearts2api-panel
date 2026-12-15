@@ -9,7 +9,7 @@
 **中文** · [English](README_EN.md)
 
 [![CI](https://github.com/aiprofesserzhaofeng8-jpg/codearts2api-panel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aiprofesserzhaofeng8-jpg/codearts2api-panel/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/badge/Go-1.27.4%2B-00ADD8?logo=go)](backend/go.mod)
+[![Go](https://img.shields.io/badge/Go-1.27.5%2B-00ADD8?logo=go)](backend/go.mod)
 
 [快速部署](#部署) · [客户端接入](#客户端接入) · [使用文档](#文档) · [提交记录](https://github.com/aiprofesserzhaofeng8-jpg/codearts2api-panel/commits/main/) · [贡献者](#贡献者与致谢)
 
@@ -69,6 +69,12 @@ M7 单实例多用户已完成：管理员分配分组和跨密钥共享预算�
 | 客户端接入 | Pi、Codex、Claude Code 启动器，从网关读取推荐配置 |
 
 上游按账号实际权益与积分计费。USD 价格表用于 API 参考估价，不等同于华为积分账单。Token 和 USD 预算按返回用量结算，单次请求仍可能超额。
+
+## 商汤小浣熊
+
+在本机用 `http://127.0.0.1:10087` 直连回环监听的面板，打开「账号池 → 添加账号 → 更多平台 → 商汤小浣熊」。在同一浏览器授权，返回后核对预览并确认保存。其他访问方式保留手动回调和 JSON 导入。请先阅读[设备绑定说明](docs/RACCOON.md)。
+
+查询奖励后，点击「验证领取」，在独立窗口核对账号并完成人机验证。也可在官方客户端领取后点击「刷新领取状态」。面板在上游确认后刷新该账号余额。详见[签到步骤与适用版本](docs/RACCOON.md#每日积分)。
 
 ## WorkBuddy 成长任务
 
@@ -130,7 +136,7 @@ sh install.sh upgrade --root "$HOME/codearts2api-managed"
 
 ### 方式一：从源码运行
 
-源码构建需要 Git、Go 1.27.4 或更新版本，以及 Node.js 24.11.x 和 npm。构建脚本自动使用固定版本的 pnpm；运行已编译的生产二进制不需要 Node.js。
+源码构建需要 Git、Go 1.27.5 或更新版本，以及 Node.js 24.11.x 和 npm。构建脚本自动使用固定版本的 pnpm；运行已编译的生产二进制不需要 Node.js。
 
 ```bash
 git clone --branch main https://github.com/aiprofesserzhaofeng8-jpg/codearts2api-panel.git

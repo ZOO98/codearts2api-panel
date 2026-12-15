@@ -134,11 +134,11 @@ func (c *Client) applyDesktopHeaders(h http.Header, deviceID string) {
 }
 
 var (
-	_ provider.Adapter                 = (*Client)(nil)
-	_ provider.Streaming               = (*Client)(nil)
-	_ provider.BrowserLogin            = (*Client)(nil)
-	_ provider.CallbackLogin           = (*Client)(nil)
-	_ provider.LoginReleaser           = (*Client)(nil)
-	_ provider.DailyRewards            = (*Client)(nil)
-	_ provider.InteractiveDailyRewards = (*Client)(nil)
+	_ provider.Adapter          = (*Client)(nil)
+	_ provider.Streaming        = (*Client)(nil)
+	_ provider.BrowserLogin     = (*Client)(nil)
+	_ provider.CallbackLogin    = (*Client)(nil)
+	_ provider.LoginReleaser    = (*Client)(nil)
+	_ provider.DailyRewards     = (*Client)(nil)
+	_ provider.InteractiveDaily = (*Client)(nil)
 )
