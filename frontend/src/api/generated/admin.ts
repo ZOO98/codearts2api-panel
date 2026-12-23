@@ -14,7 +14,7 @@ export interface paths {
         /** @description Read last successful account catalog; never contacts upstream. */
         get: operations["get__admin_api_accounts_models"];
         put?: never;
-        /** @description Sync the account catalog and atomically publish newly discovered sources under existing group permissions. */
+        /** @description With no action sync and save immediately. preview fetches the catalog without saving and returns a session-bound preview_id for ten minutes. save commits the preview or edits the stored list without fetching. With action=remove, remove one ID locally without querying upstream. With action=restore, clear exclusions on successful sync. Both actions require the observed_at of the displayed snapshot. */
         post: operations["post__admin_api_accounts_models"];
         delete?: never;
         options?: never;
@@ -500,6 +500,54 @@ export interface paths {
         get: operations["get__admin_api_claim_job"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/claim-verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get__admin_claim_verify"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/claim/interactive/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post__admin_api_claim_interactive_prepare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/api/claim/interactive/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post__admin_api_claim_interactive_submit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1601,6 +1649,7 @@ export interface components {
                 missing: string[] | null;
                 retained: string[] | null;
             };
+            excluded?: string[];
         };
         Error: {
             error: {
@@ -1673,6 +1722,7 @@ export interface components {
             permanent?: boolean;
             claimed_today?: boolean;
             daily_claim_supported?: boolean;
+            interactive_claim_supported?: boolean;
             growth_tasks_supported?: boolean;
             expires_at?: number;
             expires_in?: number;
@@ -2647,20 +2697,35 @@ export interface operations {
         parameters: {
             query: {
                 id: string;
+                action?: "preview" | "save" | "remove" | "restore";
+                /** @description Include previously excluded IDs in a preview. */
+                restore?: "1";
             };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        /** @description For save supply preview_id, or observed_at and remove_ids for local edits. Legacy remove and restore require observed_at, remove also needs model_id. */
+        requestBody?: {
+            content: {
+                "application/json": {
+                    preview_id?: string;
+                    remove_ids?: string[];
+                    /** Format: date-time */
+                    observed_at?: string;
+                    model_id?: string;
+                };
+            };
+        };
         responses: {
-            /** @description Last successful snapshot (null before first sync) */
+            /** @description Saved snapshot or uncommitted preview */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
+                        preview_id?: string;
                         snapshot: components["schemas"]["AccountModelSnapshot"] | null;
                     };
                 };
@@ -4091,6 +4156,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    get__admin_claim_verify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HTML verification popup page for interactive daily rewards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+        };
+    };
+    post__admin_api_claim_interactive_prepare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    post__admin_api_claim_interactive_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
