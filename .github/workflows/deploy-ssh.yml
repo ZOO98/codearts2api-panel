@@ -1,0 +1,342 @@
+name: Deploy via SSH
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "README*.md"
+      - "docs/**"
+      - "AGENTS.md"
+  workflow_dispatch:
+    inputs:
+      deploy_mode:
+        description: "Override DEPLOY_MODE (binary / docker / source)"
+        required: false
+        default: ""
+      skip_tests:
+        description: "Skip pre-deploy unit tests (frontend build still runs in binary mode)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-ssh-codearts2api-panel
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, Test & Deploy to Server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check deployment configuration
+        id: config
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+          DEPLOY_MODE_VAR: ${{ vars.DEPLOY_MODE }}
+          DEPLOY_MODE_INPUT: ${{ inputs.deploy_mode }}
+          TARGET_ARCH_VAR: ${{ vars.TARGET_ARCH }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [ -n "$SSH_HOST" ] || missing+=("secrets.SSH_HOST")
+          [ -n "$SSH_USER" ] || missing+=("secrets.SSH_USER")
+          [ -n "$SSH_PRIVATE_KEY" ] || missing+=("secrets.SSH_PRIVATE_KEY")
+          [ -n "$DEPLOY_DIR" ] || missing+=("vars.DEPLOY_DIR")
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            msg="Missing SSH deployment config: ${missing[*]}. Configure them in Repository Settings -> Secrets and variables -> Actions."
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::$msg"
+              exit 1
+            fi
+            echo "::notice::$msg Skipping auto-deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          mode="${DEPLOY_MODE_INPUT:-${DEPLOY_MODE_VAR:-binary}}"
+          case "$mode" in
+            binary|docker|source) ;;
+            *)
+              echo "::error::Invalid DEPLOY_MODE '$mode' (expected 'binary', 'docker', or 'source')."
+              exit 1
+              ;;
+          esac
+
+          arch="${TARGET_ARCH_VAR:-amd64}"
+          case "$arch" in
+            amd64|arm64) ;;
+            *)
+              echo "::error::Invalid TARGET_ARCH '$arch' (expected 'amd64' or 'arm64')."
+              exit 1
+              ;;
+          esac
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "arch=$arch" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup Go
+        if: steps.config.outputs.ready == 'true' && (steps.config.outputs.mode == 'binary' || inputs.skip_tests != true)
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: backend/go.mod
+          cache: true
+          cache-dependency-path: backend/go.sum
+
+      - name: Setup Python
+        if: steps.config.outputs.ready == 'true' && (steps.config.outputs.mode == 'binary' || inputs.skip_tests != true)
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js
+        if: steps.config.outputs.ready == 'true' && (steps.config.outputs.mode == 'binary' || inputs.skip_tests != true)
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24.11.0"
+
+      - name: Build frontend & verify contracts
+        if: steps.config.outputs.ready == 'true' && (steps.config.outputs.mode == 'binary' || inputs.skip_tests != true)
+        env:
+          SKIP_TESTS: ${{ inputs.skip_tests }}
+        run: |
+          set -euo pipefail
+          npm install --global pnpm@10.34.9
+          pnpm --dir frontend install --frozen-lockfile
+          pnpm --dir frontend typecheck
+          if [ "$SKIP_TESTS" != "true" ]; then
+            pnpm --dir frontend test
+          fi
+          pnpm --dir frontend build
+          python3 tools/check_api_types.py
+          python3 tools/check_html_js.py
+
+      - name: Pre-deploy Go test gate
+        if: steps.config.outputs.ready == 'true' && inputs.skip_tests != true
+        working-directory: backend
+        run: |
+          go vet ./...
+          go test ./...
+
+      - name: Build Linux panel binary
+        if: steps.config.outputs.ready == 'true' && steps.config.outputs.mode == 'binary'
+        env:
+          TARGET_ARCH: ${{ steps.config.outputs.arch }}
+        run: |
+          set -euo pipefail
+          version="$(git describe --tags --always --dirty 2>/dev/null || git rev-parse --short HEAD)"
+          echo "CODEARTS_VERSION=$version" >> "$GITHUB_ENV"
+          cd backend
+          CGO_ENABLED=0 GOOS=linux GOARCH="$TARGET_ARCH" \
+            go build -trimpath -ldflags "-s -w -X main.version=${version}" \
+            -o "$RUNNER_TEMP/codearts2api-panel-linux-${TARGET_ARCH}" ./cmd/panel
+          ls -lh "$RUNNER_TEMP/codearts2api-panel-linux-${TARGET_ARCH}"
+
+      - name: Configure SSH key
+        if: steps.config.outputs.ready == 'true'
+        env:
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          key_file="$RUNNER_TEMP/deploy_ssh_key"
+          known_hosts_file="$RUNNER_TEMP/deploy_known_hosts"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$key_file"
+          chmod 600 "$key_file"
+
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$known_hosts_file"
+            chmod 600 "$known_hosts_file"
+            echo "SSH_HOST_KEY_OPT=-o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts_file" >> "$GITHUB_ENV"
+          else
+            echo "SSH_HOST_KEY_OPT=-o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$known_hosts_file" >> "$GITHUB_ENV"
+          fi
+          echo "SSH_KEY_FILE=$key_file" >> "$GITHUB_ENV"
+          echo "SSH_PORT_RESOLVED=${SSH_PORT:-22}" >> "$GITHUB_ENV"
+
+      - name: Upload binary and deploy (binary mode)
+        if: steps.config.outputs.ready == 'true' && steps.config.outputs.mode == 'binary'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+          BINARY_PATH: ${{ vars.BINARY_PATH }}
+          SERVICE_NAME: ${{ vars.SERVICE_NAME }}
+          DEPLOY_COMMAND: ${{ vars.DEPLOY_COMMAND }}
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+          TARGET_ARCH: ${{ steps.config.outputs.arch }}
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          remote_tmp="/tmp/codearts2api-deploy-${DEPLOY_SHA:0:12}.new"
+          # shellcheck disable=SC2086
+          scp -i "$SSH_KEY_FILE" -P "$SSH_PORT_RESOLVED" $SSH_HOST_KEY_OPT \
+            -o BatchMode=yes -o ConnectTimeout=15 \
+            "$RUNNER_TEMP/codearts2api-panel-linux-${TARGET_ARCH}" \
+            "${SSH_USER}@${SSH_HOST}:${remote_tmp}"
+
+          remote_cmd="bash -s -- $(printf '%q ' "$DEPLOY_DIR" "$remote_tmp" "${BINARY_PATH:-bin/codearts2api-panel}" "$SERVICE_NAME" "$DEPLOY_COMMAND" "$HEALTHCHECK_URL" "$CODEARTS_VERSION")"
+          # shellcheck disable=SC2086
+          ssh -i "$SSH_KEY_FILE" -p "$SSH_PORT_RESOLVED" $SSH_HOST_KEY_OPT \
+            -o BatchMode=yes -o ConnectTimeout=15 \
+            "${SSH_USER}@${SSH_HOST}" "$remote_cmd" <<'REMOTE_EOF'
+          set -euo pipefail
+          DEPLOY_DIR="$1"
+          REMOTE_TMP="$2"
+          REL_BINARY_PATH="$3"
+          SERVICE_NAME="$4"
+          DEPLOY_COMMAND="$5"
+          HEALTHCHECK_URL="$6"
+          CODEARTS_VERSION="$7"
+
+          mkdir -p "$DEPLOY_DIR"
+          cd "$DEPLOY_DIR"
+
+          case "$REL_BINARY_PATH" in
+            /*) target="$REL_BINARY_PATH" ;;
+            *) target="$DEPLOY_DIR/$REL_BINARY_PATH" ;;
+          esac
+          mkdir -p "$(dirname "$target")"
+
+          backup="${target}.bak"
+          staged="${target}.new"
+
+          restart_service() {
+            if [ -n "$DEPLOY_COMMAND" ]; then
+              bash -lc "$DEPLOY_COMMAND"
+            elif [ -n "$SERVICE_NAME" ]; then
+              for svc in $SERVICE_NAME; do
+                if [ "$(id -u)" -eq 0 ]; then
+                  systemctl restart "$svc"
+                  systemctl is-active --quiet "$svc"
+                else
+                  sudo -n systemctl restart "$svc"
+                  sudo -n systemctl is-active --quiet "$svc"
+                fi
+                echo "[deploy] restarted systemd service: $svc"
+              done
+            else
+              echo "[deploy] NOTE: neither DEPLOY_COMMAND nor SERVICE_NAME is set; binary replaced without restarting a service."
+            fi
+          }
+
+          mv -f "$REMOTE_TMP" "$staged"
+          chmod 755 "$staged"
+          if [ -f "$target" ]; then
+            cp -p "$target" "$backup"
+          fi
+          mv -f "$staged" "$target"
+          echo "[deploy] installed $target (version=$CODEARTS_VERSION)"
+
+          restart_service
+
+          if [ -n "$HEALTHCHECK_URL" ]; then
+            echo "[deploy] checking health: $HEALTHCHECK_URL"
+            ok="false"
+            for i in $(seq 1 15); do
+              if curl -fsS --max-time 5 "$HEALTHCHECK_URL" >/dev/null; then
+                ok="true"
+                break
+              fi
+              sleep 2
+            done
+            if [ "$ok" != "true" ]; then
+              echo "[deploy] ERROR: healthcheck failed; rolling back to backup"
+              if [ -f "$backup" ]; then
+                mv -f "$backup" "$target"
+                restart_service || true
+              fi
+              exit 1
+            fi
+            echo "[deploy] healthcheck passed"
+          fi
+          REMOTE_EOF
+
+      - name: Deploy over SSH (docker / source mode)
+        if: steps.config.outputs.ready == 'true' && steps.config.outputs.mode != 'binary'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+          DEPLOY_MODE: ${{ steps.config.outputs.mode }}
+          SERVICE_NAME: ${{ vars.SERVICE_NAME }}
+          DEPLOY_COMMAND: ${{ vars.DEPLOY_COMMAND }}
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+        run: |
+          set -euo pipefail
+          remote_cmd="bash -s -- $(printf '%q ' "$DEPLOY_DIR" "$DEPLOY_MODE" "$SERVICE_NAME" "$DEPLOY_COMMAND" "$HEALTHCHECK_URL")"
+          # shellcheck disable=SC2086
+          ssh -i "$SSH_KEY_FILE" -p "$SSH_PORT_RESOLVED" $SSH_HOST_KEY_OPT \
+            -o BatchMode=yes -o ConnectTimeout=15 \
+            "${SSH_USER}@${SSH_HOST}" "$remote_cmd" <<'REMOTE_EOF'
+          set -euo pipefail
+          DEPLOY_DIR="$1"
+          DEPLOY_MODE="$2"
+          SERVICE_NAME="$3"
+          DEPLOY_COMMAND="$4"
+          HEALTHCHECK_URL="$5"
+
+          cd "$DEPLOY_DIR"
+          git fetch origin main
+          git checkout main
+          git reset --hard origin/main
+          echo "[deploy] updated git to $(git rev-parse HEAD) (mode=$DEPLOY_MODE)"
+
+          if [ "$DEPLOY_MODE" = "docker" ]; then
+            if [ -n "$DEPLOY_COMMAND" ]; then
+              bash -lc "$DEPLOY_COMMAND"
+            else
+              docker compose up -d --build
+            fi
+          else
+            ./build.sh
+            if [ -n "$DEPLOY_COMMAND" ]; then
+              bash -lc "$DEPLOY_COMMAND"
+            elif [ -n "$SERVICE_NAME" ]; then
+              for svc in $SERVICE_NAME; do
+                if [ "$(id -u)" -eq 0 ]; then
+                  systemctl restart "$svc"
+                  systemctl is-active --quiet "$svc"
+                else
+                  sudo -n systemctl restart "$svc"
+                  sudo -n systemctl is-active --quiet "$svc"
+                fi
+              done
+            fi
+          fi
+
+          if [ -n "$HEALTHCHECK_URL" ]; then
+            ok="false"
+            for i in $(seq 1 15); do
+              if curl -fsS --max-time 5 "$HEALTHCHECK_URL" >/dev/null; then
+                ok="true"
+                break
+              fi
+              sleep 2
+            done
+            if [ "$ok" != "true" ]; then
+              echo "[deploy] ERROR: healthcheck failed for $HEALTHCHECK_URL"
+              exit 1
+            fi
+          fi
+          REMOTE_EOF
+
+      - name: Cleanup SSH key & artifact
+        if: always()
+        run: rm -f "$RUNNER_TEMP/deploy_ssh_key" "$RUNNER_TEMP/deploy_known_hosts" "$RUNNER_TEMP"/codearts2api-panel-linux-*
